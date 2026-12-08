@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-receipt {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+@keyframes panicPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 85px 26px rgba(239, 68, 68, 0.72);
+  }
+  50% {
+    box-shadow: inset 0 0 130px 44px rgba(220, 38, 38, 0.95);
+  }
+}
+
+.panic-vignette {
+  animation: panicPulse 0.55s ease-in-out infinite;
+}
+
+@keyframes floatDamage {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.08);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -64px) scale(0.95);
+  }
+}
+
+.animate-float-damage {
+  animation: floatDamage 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes receiptLineIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.receipt-line {
+  animation: receiptLineIn 0.22s ease-out forwards;
+}
+
+/* Jagged thermal receipt bottom/top edges */
+.receipt-paper {
+  background:
+    radial-gradient(circle at 12px 0, transparent 6px, #faf8f1 6.5px) top left / 24px 10px repeat-x,
+    radial-gradient(circle at 12px 10px, transparent 6px, #faf8f1 6.5px) bottom left / 24px 10px repeat-x,
+    linear-gradient(#faf8f1, #f6f2e4);
+  background-repeat: repeat-x, repeat-x, no-repeat;
+  background-position: top, bottom, center;
+  background-size: 18px 9px, 18px 9px, 100% calc(100% - 16px);
+}

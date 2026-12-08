@@ -1,0 +1,610 @@
+import { create } from 'zustand';
+import { CLUBS, HOLES, NOISE_THRESHOLDS } from './constants';
+import {
+  ClubId,
+  DamageEntry,
+  FloatingPopup,
+  GamePhase,
+  HighValueTarget,
+  HoleScoreRecord,
+  KillCamState,
+  ScuffMark,
+  ShotQuality,
+} from './types';
+import { soundEngine } from '../audio/soundEngine';
+
+export interface PendingShot {
+  id: number;
+  club: ClubId;
+  quality: ShotQuality;
+  velocity: [number, number, number];
+  charge: number;
+  backswingCollision: boolean;
+}
+
+interface GameState {
+  phase: GamePhase;
+  holeIndex: number;
+  strokes: number;
+  holeRecords: HoleScoreRecord[];
+
+  selectedClub: ClubId;
+  driverConfiscated: boolean;
+
+  aimYaw: number;
+  cameraOrbitYaw: number;
+  cameraOrbitPitch: number;
+
+  isCharging: boolean;
+  swingPower: number;
+  lastShotQuality: ShotQuality | null;
+  ballMoving: boolean;
+  ballPosition: [number, number, number];
+  lastSafePosition: [number, number, number];
+
+  pendingShot: PendingShot | null;
+  shotCounter: number;
+  resetBallNonce: number;
+  holeResetNonce: number;
+
+  // Mom Radar & Panic Loop
+  noise: number;
+  momWarningLevel: 0 | 1 | 2;
+  momSubtitle: string | null;
+  panicActive: boolean;
+  panicTimeLeft: number;
+  actNaturalBanner: boolean;
+  groundedBanner: boolean;
+  heroPlayBanner: boolean;
+
+  // Kill-Cam & Slow-Mo
+  killCam: KillCamState;
+  timeScale: number;
+
+  // Destructibles & Repair Bill
+  damages: DamageEntry[];
+  popups: FloatingPopup[];
+  scuffMarks: ScuffMark[];
+  targets: Record<string, HighValueTarget>;
+  brokenIds: Record<string, boolean>;
+
+  // Mute toggle
+  muted: boolean;
+
+  // Actions
+  startGame: () => void;
+  restartRound: () => void;
+  selectClub: (club: ClubId) => void;
+  adjustAim: (deltaYaw: number) => void;
+  setAimYaw: (yaw: number) => void;
+  adjustOrbit: (deltaYaw: number, deltaPitch?: number) => void;
+  resetOrbit: () => void;
+
+  setCharging: (charging: boolean) => void;
+  setSwingPower: (power: number) => void;
+  fireShot: (shot: Omit<PendingShot, 'id'>) => void;
+  consumePendingShot: () => void;
+
+  setBallMoving: (moving: boolean) => void;
+  setBallPosition: (pos: [number, number, number]) => void;
+  setLastSafePosition: (pos: [number, number, number]) => void;
+  requestResetBall: (penaltyStroke?: boolean, reason?: string) => void;
+
+  // Noise & Mom Radar
+  addNoise: (amount: number) => void;
+  decayNoise: (dt: number) => void;
+  tickPanic: (dt: number) => void;
+  triggerActNatural: () => void;
+  clearMomSubtitle: () => void;
+
+  // Destructibles & Kill-Cam
+  registerTarget: (target: HighValueTarget) => void;
+  unregisterTarget: (id: string) => void;
+  markTargetBroken: (id: string) => void;
+  recordDamage: (itemName: string, cost: number, noiseAmount: number, targetId?: string) => void;
+  addPopup: (text: string, color?: FloatingPopup['color'], subtext?: string) => void;
+  addScuffMark: (position: [number, number, number], kind?: 'scuff' | 'dent') => void;
+
+  startKillCam: (targetId: string, targetName: string) => void;
+  notifyKillCamImpact: (targetId: string) => void;
+  endKillCam: () => void;
+  setTimeScale: (scale: number) => void;
+
+  // Hole progression
+  sinkBallInCup: () => void;
+  nextHole: () => void;
+  toggleMute: () => void;
+}
+
+let uidCounter = 1;
+const nextUid = (prefix: string) => `${prefix}-${uidCounter++}`;
+
+const initialHole = HOLES[0];
+
+export const useGameStore = create<GameState>((set, get) => ({
+  phase: 'title',
+  holeIndex: 0,
+  strokes: 0,
+  holeRecords: [],
+
+  selectedClub: 'iron',
+  driverConfiscated: false,
+
+  aimYaw: initialHole.defaultAimYaw,
+  cameraOrbitYaw: 0,
+  cameraOrbitPitch: 0.36,
+
+  isCharging: false,
+  swingPower: 0,
+  lastShotQuality: null,
+  ballMoving: false,
+  ballPosition: [...initialHole.teePosition],
+  lastSafePosition: [...initialHole.teePosition],
+
+  pendingShot: null,
+  shotCounter: 0,
+  resetBallNonce: 0,
+  holeResetNonce: 0,
+
+  noise: 0,
+  momWarningLevel: 0,
+  momSubtitle: null,
+  panicActive: false,
+  panicTimeLeft: 8,
+  actNaturalBanner: false,
+  groundedBanner: false,
+  heroPlayBanner: false,
+
+  killCam: {
+    active: false,
+    targetId: null,
+    targetName: null,
+    impactedAt: null,
+    startedAt: 0,
+    cameraSide: 1,
+  },
+  timeScale: 1,
+
+  damages: [],
+  popups: [],
+  scuffMarks: [],
+  targets: {},
+  brokenIds: {},
+
+  muted: false,
+
+  startGame: () => {
+    soundEngine.unlock();
+    const hole = HOLES[0];
+    set({
+      phase: 'playing',
+      holeIndex: 0,
+      strokes: 0,
+      holeRecords: [],
+      selectedClub: 'iron',
+      driverConfiscated: false,
+      aimYaw: hole.defaultAimYaw,
+      cameraOrbitYaw: 0,
+      cameraOrbitPitch: 0.36,
+      isCharging: false,
+      swingPower: 0,
+      lastShotQuality: null,
+      ballMoving: false,
+      ballPosition: [...hole.teePosition],
+      lastSafePosition: [...hole.teePosition],
+      pendingShot: null,
+      noise: 0,
+      momWarningLevel: 0,
+      momSubtitle: null,
+      panicActive: false,
+      panicTimeLeft: 8,
+      actNaturalBanner: false,
+      groundedBanner: false,
+      heroPlayBanner: false,
+      killCam: {
+        active: false,
+        targetId: null,
+        targetName: null,
+        impactedAt: null,
+        startedAt: 0,
+        cameraSide: 1,
+      },
+      timeScale: 1,
+      damages: [],
+      popups: [],
+      scuffMarks: [],
+      brokenIds: {},
+      holeResetNonce: get().holeResetNonce + 1,
+    });
+  },
+
+  restartRound: () => {
+    get().startGame();
+  },
+
+  selectClub: (club) => {
+    const state = get();
+    if (club === 'driver' && state.driverConfiscated) {
+      state.addPopup('DRIVER CONFISCATED BY MOM!', 'red');
+      return;
+    }
+    set({ selectedClub: club });
+  },
+
+  adjustAim: (deltaYaw) => {
+    set((s) => ({ aimYaw: s.aimYaw + deltaYaw }));
+  },
+
+  setAimYaw: (yaw) => set({ aimYaw: yaw }),
+
+  adjustOrbit: (deltaYaw, deltaPitch = 0) => {
+    set((s) => ({
+      cameraOrbitYaw: s.cameraOrbitYaw + deltaYaw,
+      cameraOrbitPitch: Math.max(0.12, Math.min(1.05, s.cameraOrbitPitch + deltaPitch)),
+    }));
+  },
+
+  resetOrbit: () => set({ cameraOrbitYaw: 0, cameraOrbitPitch: 0.36 }),
+
+  setCharging: (charging) => set({ isCharging: charging }),
+  setSwingPower: (power) => set({ swingPower: power }),
+
+  fireShot: (shot) => {
+    const state = get();
+    if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
+    const id = state.shotCounter + 1;
+    set({
+      shotCounter: id,
+      strokes: state.strokes + 1,
+      lastShotQuality: shot.quality,
+      pendingShot: { ...shot, id },
+      isCharging: false,
+      swingPower: 0,
+      ballMoving: true,
+      cameraOrbitYaw: 0,
+    });
+  },
+
+  consumePendingShot: () => set({ pendingShot: null }),
+
+  setBallMoving: (moving) => set({ ballMoving: moving }),
+  setBallPosition: (pos) => set({ ballPosition: pos }),
+  setLastSafePosition: (pos) => set({ lastSafePosition: pos }),
+
+  requestResetBall: (penaltyStroke = false, reason?: string) => {
+    const state = get();
+    if (state.phase !== 'playing') return;
+    set({
+      strokes: penaltyStroke ? state.strokes + 1 : state.strokes,
+      ballMoving: false,
+      pendingShot: null,
+      isCharging: false,
+      swingPower: 0,
+      killCam: {
+        active: false,
+        targetId: null,
+        targetName: null,
+        impactedAt: null,
+        startedAt: 0,
+        cameraSide: 1,
+      },
+      timeScale: 1,
+      resetBallNonce: state.resetBallNonce + 1,
+    });
+    if (reason) {
+      state.addPopup(reason, penaltyStroke ? 'blue' : 'amber');
+    }
+  },
+
+  addNoise: (amount) => {
+    const state = get();
+    if (state.phase !== 'playing' || amount <= 0) return;
+
+    const nextNoise = Math.min(100, state.noise + amount);
+    let momWarningLevel = state.momWarningLevel;
+    let momSubtitle = state.momSubtitle;
+    let panicActive = state.panicActive;
+    let panicTimeLeft = state.panicTimeLeft;
+
+    if (nextNoise >= NOISE_THRESHOLDS.panic && !state.panicActive) {
+      panicActive = true;
+      panicTimeLeft = 8.0;
+      momWarningLevel = 2;
+      momSubtitle = 'MOM IS COMING UP THE STAIRS! SINK IT OR PRESS [F] TO ACT NATURAL!';
+      soundEngine.playMomYell(2);
+      soundEngine.playDoorRattle();
+    } else if (nextNoise >= NOISE_THRESHOLDS.warn2 && momWarningLevel < 2) {
+      momWarningLevel = 2;
+      momSubtitle = 'Mom: "I swear, if you\'re swinging golf clubs in the house..."';
+      soundEngine.playMomYell(2);
+    } else if (nextNoise >= NOISE_THRESHOLDS.warn1 && momWarningLevel < 1) {
+      momWarningLevel = 1;
+      momSubtitle = 'Mom: "Everything okay up there?!"';
+      soundEngine.playMomYell(1);
+    }
+
+    set({
+      noise: nextNoise,
+      momWarningLevel,
+      momSubtitle,
+      panicActive,
+      panicTimeLeft,
+    });
+  },
+
+  decayNoise: (dt) => {
+    const state = get();
+    if (state.phase !== 'playing' || state.ballMoving || state.isCharging || state.panicActive) {
+      return;
+    }
+    if (state.noise <= 0) return;
+    const nextNoise = Math.max(0, state.noise - dt * 2.5);
+    const momWarningLevel =
+      nextNoise < NOISE_THRESHOLDS.warn1 - 5
+        ? 0
+        : nextNoise < NOISE_THRESHOLDS.warn2 - 5
+        ? Math.min(state.momWarningLevel, 1) as 0 | 1 | 2
+        : state.momWarningLevel;
+    set({ noise: nextNoise, momWarningLevel });
+  },
+
+  tickPanic: (dt) => {
+    const state = get();
+    if (!state.panicActive || state.phase !== 'playing') return;
+    const nextTime = Math.max(0, state.panicTimeLeft - dt);
+
+    if (nextTime <= 0) {
+      // CAUGHT! GROUNDED! +5 stroke penalty, noise resets, Driver confiscated!
+      soundEngine.playGroundedBuzzer();
+      const nextClub = state.selectedClub === 'driver' ? 'iron' : state.selectedClub;
+      set({
+        panicActive: false,
+        panicTimeLeft: 8,
+        noise: 15,
+        momWarningLevel: 0,
+        strokes: state.strokes + 5,
+        driverConfiscated: true,
+        selectedClub: nextClub,
+        groundedBanner: true,
+        momSubtitle: 'MOM CAUGHT YOU! +5 STROKES & DRIVER CONFISCATED!',
+      });
+      state.addPopup('GROUNDED! +5 STROKES', 'red', 'Driver (4) Confiscated');
+      window.setTimeout(() => {
+        set({ groundedBanner: false });
+      }, 3200);
+    } else {
+      set({ panicTimeLeft: nextTime });
+    }
+  },
+
+  triggerActNatural: () => {
+    const state = get();
+    if (!state.panicActive || state.phase !== 'playing') return;
+    soundEngine.playActNaturalWhistle();
+    set({
+      panicActive: false,
+      panicTimeLeft: 8,
+      noise: 20,
+      momWarningLevel: 0,
+      strokes: state.strokes + 2,
+      actNaturalBanner: true,
+      momSubtitle: 'You: "Just doing homework, Mom!" — Mom: "...Hmm. Keep it down."',
+    });
+    state.addPopup('ACTED NATURAL (+2 STROKES)', 'amber', 'Crisis averted!');
+    window.setTimeout(() => {
+      set({ actNaturalBanner: false });
+    }, 2600);
+  },
+
+  clearMomSubtitle: () => set({ momSubtitle: null }),
+
+  registerTarget: (target) => {
+    set((s) => ({
+      targets: { ...s.targets, [target.id]: target },
+    }));
+  },
+
+  unregisterTarget: (id) => {
+    set((s) => {
+      const next = { ...s.targets };
+      delete next[id];
+      return { targets: next };
+    });
+  },
+
+  markTargetBroken: (id) => {
+    set((s) => {
+      const existing = s.targets[id];
+      const nextTargets = existing
+        ? { ...s.targets, [id]: { ...existing, broken: true } }
+        : s.targets;
+      return {
+        targets: nextTargets,
+        brokenIds: { ...s.brokenIds, [id]: true },
+      };
+    });
+  },
+
+  recordDamage: (itemName, cost, noiseAmount, targetId) => {
+    const state = get();
+    if (targetId && state.brokenIds[targetId]) return;
+    if (targetId) {
+      state.markTargetBroken(targetId);
+    }
+    const entry: DamageEntry = {
+      id: nextUid('dmg'),
+      holeIndex: state.holeIndex,
+      itemName,
+      cost,
+      timestamp: Date.now(),
+    };
+    set((s) => ({
+      damages: [...s.damages, entry],
+    }));
+    state.addPopup(`-$${cost.toLocaleString()} ${itemName}`, 'red');
+    state.addNoise(noiseAmount);
+    if (targetId) {
+      state.notifyKillCamImpact(targetId);
+    }
+  },
+
+  addPopup: (text, color = 'red', subtext) => {
+    const id = nextUid('pop');
+    const xPercent = 42 + Math.random() * 16;
+    const yPercent = 28 + Math.random() * 12;
+    set((s) => ({
+      popups: [...s.popups.slice(-5), { id, text, subtext, color, xPercent, yPercent }],
+    }));
+    window.setTimeout(() => {
+      set((s) => ({ popups: s.popups.filter((p) => p.id !== id) }));
+    }, 2150);
+  },
+
+  addScuffMark: (position, kind = 'scuff') => {
+    const id = nextUid('mark');
+    set((s) => ({
+      scuffMarks: [...s.scuffMarks.slice(-24), { id, position, kind }],
+    }));
+  },
+
+  startKillCam: (targetId, targetName) => {
+    soundEngine.playKillCamSwell();
+    set({
+      killCam: {
+        active: true,
+        targetId,
+        targetName,
+        impactedAt: null,
+        startedAt: performance.now(),
+        cameraSide: Math.random() > 0.5 ? 1 : -1,
+      },
+      timeScale: 0.25,
+    });
+  },
+
+  notifyKillCamImpact: (targetId) => {
+    const kc = get().killCam;
+    if (!kc.active) return;
+    if (kc.targetId === targetId || kc.impactedAt === null) {
+      set({
+        killCam: {
+          ...kc,
+          impactedAt: performance.now(),
+        },
+      });
+    }
+  },
+
+  endKillCam: () => {
+    set({
+      killCam: {
+        active: false,
+        targetId: null,
+        targetName: null,
+        impactedAt: null,
+        startedAt: 0,
+        cameraSide: 1,
+      },
+      timeScale: 1,
+    });
+  },
+
+  setTimeScale: (scale) => set({ timeScale: scale }),
+
+  sinkBallInCup: () => {
+    const state = get();
+    if (state.phase !== 'playing') return;
+    soundEngine.playCupSink();
+
+    const hole = HOLES[state.holeIndex];
+    const holeDamagesCost = state.damages
+      .filter((d) => d.holeIndex === state.holeIndex)
+      .reduce((acc, d) => acc + d.cost, 0);
+
+    const wasHeroPlay = state.panicActive;
+    const record: HoleScoreRecord = {
+      holeNumber: hole.number,
+      holeName: hole.name,
+      par: hole.par,
+      strokes: Math.max(1, state.strokes),
+      damagesCost: holeDamagesCost,
+      heroPlay: wasHeroPlay,
+    };
+
+    const nextRecords = [...state.holeRecords, record];
+    const isLastHole = state.holeIndex >= HOLES.length - 1;
+
+    set({
+      phase: isLastHole ? 'round_complete' : 'hole_complete',
+      holeRecords: nextRecords,
+      ballMoving: false,
+      panicActive: false,
+      panicTimeLeft: 8,
+      heroPlayBanner: wasHeroPlay,
+      killCam: {
+        active: false,
+        targetId: null,
+        targetName: null,
+        impactedAt: null,
+        startedAt: 0,
+        cameraSide: 1,
+      },
+      timeScale: 1,
+    });
+
+    if (wasHeroPlay) {
+      state.addPopup('HERO PLAY! SUNK BEFORE MOM ARRIVED!', 'green');
+    }
+  },
+
+  nextHole: () => {
+    const state = get();
+    const nextIdx = state.holeIndex + 1;
+    if (nextIdx >= HOLES.length) {
+      set({ phase: 'round_complete' });
+      return;
+    }
+    const hole = HOLES[nextIdx];
+    const safeClub =
+      state.selectedClub === 'driver' && state.driverConfiscated ? 'iron' : state.selectedClub;
+
+    set({
+      phase: 'playing',
+      holeIndex: nextIdx,
+      strokes: 0,
+      selectedClub: safeClub,
+      aimYaw: hole.defaultAimYaw,
+      cameraOrbitYaw: 0,
+      cameraOrbitPitch: 0.36,
+      isCharging: false,
+      swingPower: 0,
+      lastShotQuality: null,
+      ballMoving: false,
+      ballPosition: [...hole.teePosition],
+      lastSafePosition: [...hole.teePosition],
+      pendingShot: null,
+      noise: Math.min(state.noise, 20), // carry slight residual nerves, capped at 20%
+      momWarningLevel: 0,
+      momSubtitle: null,
+      panicActive: false,
+      panicTimeLeft: 8,
+      actNaturalBanner: false,
+      groundedBanner: false,
+      heroPlayBanner: false,
+      scuffMarks: [],
+      targets: {},
+      brokenIds: {},
+      holeResetNonce: state.holeResetNonce + 1,
+    });
+  },
+
+  toggleMute: () => {
+    const next = !get().muted;
+    soundEngine.setMuted(next);
+    set({ muted: next });
+  },
+}));
+
+export function getClubLabel(club: ClubId): string {
+  return CLUBS[club].name;
+}
