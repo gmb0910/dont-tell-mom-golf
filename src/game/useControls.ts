@@ -1,7 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from './useGameStore';
+import { useSessionStore } from './useSessionStore';
 import { computeShotVelocity } from './ballistic';
 import { soundEngine } from '../audio/soundEngine';
+
+function isUiBlockingControls(): boolean {
+  if (useSessionStore.getState().activeModal !== 'none') return true;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active) return false;
+  const tag = active.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
+}
 
 /**
  * Global keyboard & mouse controller:
@@ -19,6 +28,7 @@ export function useControls() {
 
   useEffect(() => {
     const startCharge = (source: 'mouse' | 'space') => {
+      if (isUiBlockingControls()) return;
       const state = useGameStore.getState();
       if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
       if (chargingSourceRef.current) return;
@@ -47,6 +57,7 @@ export function useControls() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isUiBlockingControls()) return;
       const code = e.code;
       keysRef.current.add(code);
 

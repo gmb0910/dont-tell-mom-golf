@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, RotateCcw, Award, Sparkles } from 'lucide-react';
+import { ArrowRight, RotateCcw, Award, Sparkles, Trophy, CheckCircle2 } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
+import { useSessionStore } from '../../game/useSessionStore';
 import { computeRank, HOLES } from '../../game/constants';
 import { soundEngine } from '../../audio/soundEngine';
 
@@ -19,6 +20,15 @@ export const MomInvoiceModal: React.FC = () => {
   const heroPlayBanner = useGameStore((s) => s.heroPlayBanner);
   const nextHole = useGameStore((s) => s.nextHole);
   const restartRound = useGameStore((s) => s.restartRound);
+
+  const profile = useSessionStore((s) => s.profile);
+  const inMultiplayer = useSessionStore((s) => s.inMultiplayer);
+  const roomCode = useSessionStore((s) => s.roomCode);
+  const isHost = useSessionStore((s) => s.isHost);
+  const remotePlayers = useSessionStore((s) => s.remotePlayers);
+  const lastSavedStatus = useSessionStore((s) => s.lastSavedStatus);
+  const broadcastNextHole = useSessionStore((s) => s.broadcastNextHole);
+  const setActiveModal = useSessionStore((s) => s.setActiveModal);
 
   const isVisible = phase === 'hole_complete' || phase === 'round_complete';
   const isRoundComplete = phase === 'round_complete';
@@ -228,6 +238,37 @@ export const MomInvoiceModal: React.FC = () => {
                 {rank.subtitle}
               </p>
 
+              {/* Group Standings inside Receipt when in Multiplayer */}
+              {inMultiplayer && Object.keys(remotePlayers).length > 0 && (
+                <div className="mt-3 pt-2.5 border-t border-dashed border-slate-400 text-left text-[11px] space-y-1">
+                  <div className="font-bold text-slate-600 uppercase text-center">
+                    HOUSE PARTY ({roomCode})
+                  </div>
+                  <div className="flex justify-between font-bold text-slate-900">
+                    <span>{profile.displayName} (You)</span>
+                    <span>{totalStrokes} strokes</span>
+                  </div>
+                  {Object.values(remotePlayers).map((p) => (
+                    <div key={p.playerId} className="flex justify-between text-slate-700">
+                      <span>{p.displayName}</span>
+                      <span>
+                        {p.totalStrokes} strokes · H{p.holeIndex + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Cloud / Local Save Confirmation on Round Complete */}
+              {isRoundComplete && (lastSavedStatus === 'cloud' || lastSavedStatus === 'local') && (
+                <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900/10 text-slate-700 text-[10px] font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                  {lastSavedStatus === 'cloud'
+                    ? 'SAVED TO SUPABASE LEADERBOARD'
+                    : 'SAVED TO MY RECEIPTS & LOCAL LEADERBOARD'}
+                </div>
+              )}
+
               {/* Barcode decoration */}
               <div className="mt-3 flex items-center justify-center gap-[2px] opacity-60">
                 {[3, 1, 2, 1, 4, 2, 1, 3, 2, 1, 1, 3, 2, 4, 1, 2, 1, 3, 2, 1, 2, 3].map((w, i) => (
@@ -245,14 +286,29 @@ export const MomInvoiceModal: React.FC = () => {
           )}
 
           {/* Action Buttons */}
-          <div className="mt-5 flex items-center justify-center gap-3 font-sans">
+          <div className="mt-5 flex items-center justify-center gap-2.5 font-sans">
             {!isRoundComplete && (
               <button
-                onClick={nextHole}
+                onClick={() => {
+                  const nextIdx = holeIndex + 1;
+                  nextHole();
+                  if (inMultiplayer && isHost) {
+                    broadcastNextHole(nextIdx);
+                  }
+                }}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-display font-bold text-base shadow-lg transition cursor-pointer"
               >
                 NEXT HOLE ({holeIndex + 2}/{HOLES.length})
                 <ArrowRight className="w-5 h-5" />
+              </button>
+            )}
+            {isRoundComplete && (
+              <button
+                onClick={() => setActiveModal('leaderboard')}
+                className="px-4 inline-flex items-center justify-center gap-1.5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-sm shadow transition cursor-pointer"
+              >
+                <Trophy className="w-4 h-4" />
+                RANKS
               </button>
             )}
             <button

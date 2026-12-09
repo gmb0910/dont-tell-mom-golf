@@ -8,6 +8,8 @@ import {
 } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
+import { useSessionStore } from './useSessionStore';
+import { multiplayerBridge } from './multiplayerBridge';
 import { CLUBS, HOLES, NOISE_VALUES } from './constants';
 import { predictHighValueImpact } from './ballistic';
 import { soundEngine } from '../audio/soundEngine';
@@ -33,6 +35,7 @@ export const GolfBall: React.FC = () => {
   const ballMoving = useGameStore((s) => s.ballMoving);
   const actNaturalBanner = useGameStore((s) => s.actNaturalBanner);
   const scuffMarks = useGameStore((s) => s.scuffMarks);
+  const ballColor = useSessionStore((s) => s.profile.ballColor);
 
   const hole = HOLES[holeIndex];
 
@@ -201,6 +204,7 @@ export const GolfBall: React.FC = () => {
       Math.abs(prev[2] - pos.z) > 0.004
     ) {
       state.setBallPosition([pos.x, pos.y, pos.z]);
+      multiplayerBridge.onLocalBallState?.();
     }
 
     // 4. Out-of-bounds safeguard
@@ -407,7 +411,7 @@ export const GolfBall: React.FC = () => {
         <BallCollider args={[BALL_RADIUS]} />
         <mesh castShadow receiveShadow>
           <sphereGeometry args={[BALL_RADIUS, 20, 20]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.25} metalness={0.05} />
+          <meshStandardMaterial color={ballColor || '#ffffff'} roughness={0.25} metalness={0.05} />
         </mesh>
       </RigidBody>
 

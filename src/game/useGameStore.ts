@@ -12,6 +12,7 @@ import {
   ShotQuality,
 } from './types';
 import { soundEngine } from '../audio/soundEngine';
+import { multiplayerBridge } from './multiplayerBridge';
 
 export interface PendingShot {
   id: number;
@@ -91,7 +92,7 @@ interface GameState {
   requestResetBall: (penaltyStroke?: boolean, reason?: string) => void;
 
   // Noise & Mom Radar
-  addNoise: (amount: number) => void;
+  addNoise: (amount: number, fromRemote?: boolean) => void;
   decayNoise: (dt: number) => void;
   tickPanic: (dt: number) => void;
   triggerActNatural: () => void;
@@ -101,7 +102,13 @@ interface GameState {
   registerTarget: (target: HighValueTarget) => void;
   unregisterTarget: (id: string) => void;
   markTargetBroken: (id: string) => void;
-  recordDamage: (itemName: string, cost: number, noiseAmount: number, targetId?: string) => void;
+  recordDamage: (
+    itemName: string,
+    cost: number,
+    noiseAmount: number,
+    targetId?: string,
+    fromRemote?: boolean
+  ) => void;
   addPopup: (text: string, color?: FloatingPopup['color'], subtext?: string) => void;
   addScuffMark: (position: [number, number, number], kind?: 'scuff' | 'dent') => void;
 
@@ -216,6 +223,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       brokenIds: {},
       holeResetNonce: get().holeResetNonce + 1,
     });
+    multiplayerBridge.onRoundRestart?.();
   },
 
   restartRound: () => {
@@ -296,7 +304,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  addNoise: (amount) => {
+  addNoise: (amount, fromRemote = false) => {
     const state = get();
     if (state.phase !== 'playing' || amount <= 0) return;
 
@@ -330,6 +338,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       panicActive,
       panicTimeLeft,
     });
+
+    if (!fromRemote && amount >= 12) {
+      multiplayerBridge.onLocalNoiseSpike?.(amount);
+    }
   },
 
   decayNoise: (dt) => {
@@ -425,7 +437,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
-  recordDamage: (itemName, cost, noiseAmount, targetId) => {
+  recordDamage: (itemName, cost, noiseAmount, targetId, fromRemote = false) => {
     const state = get();
     if (targetId && state.brokenIds[targetId]) return;
     if (targetId) {
@@ -442,9 +454,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       damages: [...s.damages, entry],
     }));
     state.addPopup(`-$${cost.toLocaleString()} ${itemName}`, 'red');
-    state.addNoise(noiseAmount);
+    state.addNoise(noiseAmount, fromRemote);
     if (targetId) {
       state.notifyKillCamImpact(targetId);
+      if (!fromRemote) {
+        multiplayerBridge.onLocalPropBroken?.(targetId, itemName, cost, noiseAmount);
+      }
     }
   },
 
@@ -555,6 +570,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (wasHeroPlay) {
       state.addPopup('HERO PLAY! SUNK BEFORE MOM ARRIVED!', 'green');
     }
+
+    multiplayerBridge.onLocalBallState?.({
+      finishedHole: true,
+      finishedRound: isLastHole,
+    });
+    if (isLastHole) {
+      multiplayerBridge.onRoundComplete?.();
+    }
   },
 
   nextHole: () => {
@@ -595,6 +618,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       targets: {},
       brokenIds: {},
       holeResetNonce: state.holeResetNonce + 1,
+    });
+    multiplayerBridge.onLocalBallState?.({
+      holeIndex: nextIdx,
+      strokes: 0,
+      finishedHole: false,
+      finishedRound: false,
     });
   },
 

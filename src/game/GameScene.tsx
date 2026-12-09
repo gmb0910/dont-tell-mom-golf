@@ -2,7 +2,9 @@ import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics, useRapier } from '@react-three/rapier';
 import { useGameStore } from './useGameStore';
+import { useSessionStore } from './useSessionStore';
 import { GolfBall } from './GolfBall';
+import { RemotePlayers3D } from './RemotePlayers3D';
 import { TrajectoryPreview } from './TrajectoryPreview';
 import { CameraRig } from './CameraRig';
 import { Hole1Bedroom } from '../levels/Hole1Bedroom';
@@ -68,8 +70,13 @@ export const GameScene: React.FC = () => {
   const killCamActive = useGameStore((s) => s.killCam.active);
 
   useEffect(() => {
-    // Expose store reference for inspection/testing if needed
-    (window as unknown as { __DTMG_STORE?: typeof useGameStore }).__DTMG_STORE = useGameStore;
+    // Expose store references for inspection/testing if needed
+    const w = window as unknown as {
+      __DTMG_STORE?: typeof useGameStore;
+      __DTMG_SESSION?: typeof useSessionStore;
+    };
+    w.__DTMG_STORE = useGameStore;
+    w.__DTMG_SESSION = useSessionStore;
   }, []);
 
   const bgColors = ['#1e293b', '#172554', '#0f2922'];
@@ -125,6 +132,7 @@ export const GameScene: React.FC = () => {
           {holeIndex === 2 && <Hole3HallwayKitchen />}
 
           <GolfBall />
+          <RemotePlayers3D />
           <TrajectoryPreview />
         </Physics>
       </Suspense>
