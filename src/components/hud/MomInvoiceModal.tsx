@@ -136,8 +136,8 @@ export const MomInvoiceModal: React.FC = () => {
       setVisibleCount(0);
       return;
     }
-    setVisibleCount(0);
-    let current = 0;
+    let current = Math.min(3, lines.length);
+    setVisibleCount(current);
     const timer = window.setInterval(() => {
       current += 1;
       setVisibleCount(current);
@@ -147,7 +147,7 @@ export const MomInvoiceModal: React.FC = () => {
       if (current >= lines.length + 1) {
         window.clearInterval(timer);
       }
-    }, 115);
+    }, 70);
 
     return () => window.clearInterval(timer);
   }, [isVisible, lines.length, phase, holeIndex]);

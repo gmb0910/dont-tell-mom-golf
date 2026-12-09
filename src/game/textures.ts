@@ -17,6 +17,11 @@ type TextureCache = Partial<{
   trampolineMat: THREE.CanvasTexture;
   brickFireplace: THREE.CanvasTexture;
   ballBump: THREE.CanvasTexture;
+  gamingScreen: THREE.CanvasTexture;
+  cardboard: THREE.CanvasTexture;
+  subwayTile: THREE.CanvasTexture;
+  hallwayRug: THREE.CanvasTexture;
+  woodRoughness: THREE.CanvasTexture;
 }>;
 
 const cache: TextureCache = {};
@@ -390,3 +395,187 @@ export function getGolfBallBumpTexture(): THREE.CanvasTexture {
   cache.ballBump = finishTexture(c, 1, 1, false);
   return cache.ballBump;
 }
+
+export function getGamingScreenTexture(): THREE.CanvasTexture {
+  if (cache.gamingScreen) return cache.gamingScreen;
+  const [c, ctx] = makeCanvas(512, 288);
+  const bg = ctx.createLinearGradient(0, 0, 512, 288);
+  bg.addColorStop(0, '#0f172a');
+  bg.addColorStop(0.55, '#312e81');
+  bg.addColorStop(1, '#701a75');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 288);
+
+  // Neon horizon racing grid
+  ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+  ctx.lineWidth = 2;
+  for (let y = 155; y <= 288; y += 22) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+  }
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(256 + i * 18, 155);
+    ctx.lineTo(256 + i * 74, 288);
+    ctx.stroke();
+  }
+
+  // Synth sun & racing track chevron
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath();
+  ctx.arc(256, 118, 48, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Corner HUD bars
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillRect(20, 20, 145, 16);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(20, 44, 105, 10);
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(360, 20, 130, 26);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText('TURBO +240', 372, 38);
+
+  cache.gamingScreen = finishTexture(c, 1, 1);
+  return cache.gamingScreen;
+}
+
+export function getCardboardTexture(): THREE.CanvasTexture {
+  if (cache.cardboard) return cache.cardboard;
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#c89b65';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Corrugated fiber lines
+  for (let y = 0; y < 256; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(120, 72, 24, 0.1)' : 'rgba(255, 232, 196, 0.08)';
+    ctx.fillRect(0, y, 256, 2);
+  }
+
+  // Clear/tan packing tape strip down middle
+  ctx.fillStyle = 'rgba(245, 217, 158, 0.55)';
+  ctx.fillRect(104, 0, 48, 256);
+  ctx.strokeStyle = 'rgba(161, 98, 7, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(104, 0, 48, 256);
+
+  // Printed shipping stamp & arrows
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(24, 188, 52, 40);
+  ctx.fillStyle = '#c89b65';
+  ctx.fillRect(30, 194, 40, 28);
+  ctx.fillStyle = '#451a03';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('FORT', 34, 212);
+
+  cache.cardboard = finishTexture(c, 1, 1);
+  return cache.cardboard;
+}
+
+export function getSubwayTileTexture(): THREE.CanvasTexture {
+  if (cache.subwayTile) return cache.subwayTile;
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#cbd5e1'; // grout
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rows = 8;
+  const rowH = 256 / rows;
+  const tileW = 64;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * 32;
+    for (let x = -64; x < 320; x += tileW) {
+      ctx.fillStyle = (r + x / tileW) % 3 === 0 ? '#f8fafc' : '#ffffff';
+      ctx.fillRect(x + off + 2, r * rowH + 2, tileW - 4, rowH - 4);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.fillRect(x + off + 4, r * rowH + rowH - 7, tileW - 8, 3);
+    }
+  }
+  cache.subwayTile = finishTexture(c, 5, 2);
+  return cache.subwayTile;
+}
+
+export function getHallwayRugTexture(): THREE.CanvasTexture {
+  if (cache.hallwayRug) return cache.hallwayRug;
+  const [c, ctx] = makeCanvas(256, 512);
+  ctx.fillStyle = '#9f1239';
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Gold woven trim border
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(14, 14, 228, 484);
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 28, 200, 456);
+
+  // Geometric diamonds
+  for (let y = 76; y < 440; y += 84) {
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.moveTo(128, y - 28);
+    ctx.lineTo(176, y);
+    ctx.lineTo(128, y + 28);
+    ctx.lineTo(80, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  cache.hallwayRug = finishTexture(c, 1, 2);
+  return cache.hallwayRug;
+}
+
+const boardGameCache = new Map<string, THREE.CanvasTexture>();
+
+export function getBoardGameTexture(title: string, bg: string, accent: string): THREE.CanvasTexture {
+  const key = `${title}-${bg}-${accent}`;
+  const existing = boardGameCache.get(key);
+  if (existing) return existing;
+
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(12, 12, 232, 232);
+
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(128, 118, 62, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 128, 128);
+
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText('FAMILY EDITION', 128, 212);
+
+  const tex = finishTexture(c, 1, 1);
+  boardGameCache.set(key, tex);
+  return tex;
+}
+
+export function getWoodGrainRoughnessTexture(): THREE.CanvasTexture {
+  if (cache.woodRoughness) return cache.woodRoughness;
+  const [c, ctx] = makeCanvas(256, 256);
+  const rows = 8;
+  const rowH = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    const val = 72 + ((r * 37) % 65);
+    ctx.fillStyle = `rgb(${val},${val},${val})`;
+    ctx.fillRect(0, r * rowH, 256, rowH);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(0, r * rowH, 256, 2);
+  }
+  cache.woodRoughness = finishTexture(c, 5, 6, false);
+  return cache.woodRoughness;
+}
+

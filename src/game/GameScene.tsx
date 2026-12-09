@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
+import { ContactShadows } from '@react-three/drei';
 import { Physics, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
@@ -9,6 +10,7 @@ import { BallTrail } from './BallTrail';
 import { RemotePlayers3D } from './RemotePlayers3D';
 import { TrajectoryPreview } from './TrajectoryPreview';
 import { CameraRig } from './CameraRig';
+import { SceneEnvironment } from './SceneEnvironment';
 import { Hole1Bedroom } from '../levels/Hole1Bedroom';
 import { Hole2LivingRoom } from '../levels/Hole2LivingRoom';
 import { Hole3HallwayKitchen } from '../levels/Hole3HallwayKitchen';
@@ -97,15 +99,16 @@ export const GameScene: React.FC = () => {
       onContextMenu={(e) => e.preventDefault()}
     >
       <color attach="background" args={[bgColors[holeIndex] || '#fff7ed']} />
+      <fog attach="fog" args={[bgColors[holeIndex] || '#fff7ed', 15, 34]} />
 
       {/* Warm sunlit stylized indoor lighting (Nintendo / What the Golf? look) */}
-      <ambientLight intensity={killCamActive ? 0.38 : 0.56} color="#fff7ed" />
-      <hemisphereLight args={['#fffbeb', '#d6c3a5', 0.62]} />
+      <ambientLight intensity={killCamActive ? 0.35 : 0.48} color="#fff7ed" />
+      <hemisphereLight args={['#fffbeb', '#d6c3a5', 0.58]} />
 
       {/* Primary sunlit key light streaming through the room window */}
       <directionalLight
         position={[-6, 8.5, 4.5]}
-        intensity={1.55}
+        intensity={1.5}
         color="#fff4d6"
         castShadow
         shadow-mapSize-width={2048}
@@ -136,6 +139,32 @@ export const GameScene: React.FC = () => {
       )}
 
       <Suspense fallback={null}>
+        <SceneEnvironment holeIndex={holeIndex} />
+
+        {/* Baked ground ContactShadows for grounded furniture/obstacles at zero per-frame GPU cost */}
+        <ContactShadows
+          key={`cs-main-${holeIndex}-${holeResetNonce}`}
+          frames={1}
+          resolution={512}
+          opacity={0.42}
+          scale={22}
+          blur={2.1}
+          far={3.5}
+          position={[0, 0.012, 0]}
+        />
+        {holeIndex === 2 && (
+          <ContactShadows
+            key={`cs-hall-${holeIndex}-${holeResetNonce}`}
+            frames={1}
+            resolution={256}
+            opacity={0.38}
+            scale={10}
+            blur={2.0}
+            far={2.8}
+            position={[0, 3.012, 6.5]}
+          />
+        )}
+
         <Physics
           key={`hole-${holeIndex}-${holeResetNonce}`}
           paused={true}

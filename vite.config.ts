@@ -18,7 +18,11 @@ export default defineConfig({
           if (id.includes('@dimforge/rapier3d') || id.includes('@react-three/rapier')) {
             return 'vendor-rapier';
           }
-          if (id.includes('three') || id.includes('@react-three/')) {
+          if (
+            id.includes('three') ||
+            id.includes('@react-three/') ||
+            id.includes('postprocessing')
+          ) {
             return 'vendor-three';
           }
           if (id.includes('@supabase/')) {

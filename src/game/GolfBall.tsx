@@ -222,11 +222,11 @@ export const GolfBall: React.FC = () => {
       return;
     }
 
-    // 5. Cup proximity assist (generous sink check if ball drops right into cup rim)
+    // 5. Cup proximity assist (cleanly catches both putts and high-arc Lob Wedge drops!)
     const [cx, cy, cz] = HOLES[state.holeIndex].cupPosition;
     const distXZ = Math.hypot(pos.x - cx, pos.z - cz);
     const distY = Math.abs(pos.y - cy);
-    if (state.phase === 'playing' && distXZ < 0.34 && distY < 0.32 && speed < 6.8) {
+    if (state.phase === 'playing' && distXZ < 0.42 && distY < 0.46 && speed < 11.5) {
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
       rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
       state.sinkBallInCup();
@@ -324,6 +324,15 @@ export const GolfBall: React.FC = () => {
         state.addNoise(10);
         state.addPopup('ROOMBA NUDGED THE BALL!', 'amber');
         rb.applyImpulse({ x: (Math.random() - 0.5) * 1.2, y: 0.2, z: (Math.random() - 0.5) * 1.2 }, true);
+      }
+      return;
+    }
+
+    if (otherData.kind === 'toy') {
+      if (now - lastNoiseBumpAtRef.current > 180) {
+        lastNoiseBumpAtRef.current = now;
+        soundEngine.playSoftBounce('wood');
+        state.addNoise(3);
       }
       return;
     }

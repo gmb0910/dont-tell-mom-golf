@@ -102,10 +102,10 @@ export const CameraRig: React.FC = () => {
     }
 
     // 4. Normal gameplay follow + Right-Click / Q-E room inspection orbit
-    // Framed so the golf ball, clubhead & tee sit cleanly ABOVE the bottom HUD while keeping ceiling fan & TV in sight!
+    // Framed so the golf ball, clubhead & tee sit cleanly ABOVE the bottom HUD even on compact viewports!
     const totalYaw = state.aimYaw + state.cameraOrbitYaw;
-    const dist = state.ballMoving ? 3.2 : 2.25;
-    const heightOffset = 0.85 + Math.sin(state.cameraOrbitPitch) * 0.55;
+    const dist = state.ballMoving ? 3.25 : 2.38;
+    const heightOffset = 0.88 + Math.sin(state.cameraOrbitPitch) * 0.56;
 
     const rawCamX = bx + Math.sin(totalYaw) * dist;
     const rawCamZ = bz + Math.cos(totalYaw) * dist;
@@ -117,10 +117,10 @@ export const CameraRig: React.FC = () => {
 
     desiredPosRef.current.set(clampedX, clampedY, clampedZ);
 
-    const lookAhead = state.ballMoving ? 0.6 : 1.15;
+    const lookAhead = state.ballMoving ? 0.6 : 1.05;
     desiredLookRef.current.set(
       bx - Math.sin(totalYaw) * lookAhead,
-      by + 0.24,
+      by + 0.13,
       bz - Math.cos(totalYaw) * lookAhead
     );
 
