@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { GameScene } from './game/GameScene';
 import { useControls } from './game/useControls';
 import { useSessionStore } from './game/useSessionStore';
@@ -7,12 +7,23 @@ import { GameHUD } from './components/hud/GameHUD';
 import { SwingAndClubBar } from './components/hud/SwingAndClubBar';
 import { PanicOverlay } from './components/hud/PanicOverlay';
 import { MomInvoiceModal } from './components/hud/MomInvoiceModal';
-import { AuthModal } from './components/hud/AuthModal';
-import { MultiplayerLobbyModal } from './components/hud/MultiplayerLobbyModal';
-import { LeaderboardModal } from './components/hud/LeaderboardModal';
+
+// Lazy-load secondary modals to keep initial Vercel bundle lean and fast
+const AuthModal = lazy(() =>
+  import('./components/hud/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const MultiplayerLobbyModal = lazy(() =>
+  import('./components/hud/MultiplayerLobbyModal').then((m) => ({
+    default: m.MultiplayerLobbyModal,
+  }))
+);
+const LeaderboardModal = lazy(() =>
+  import('./components/hud/LeaderboardModal').then((m) => ({ default: m.LeaderboardModal }))
+);
 
 export function App() {
   useControls();
+  const activeModal = useSessionStore((s) => s.activeModal);
 
   useEffect(() => {
     useSessionStore.getState().initSession().catch(() => {});
@@ -26,9 +37,13 @@ export function App() {
       <SwingAndClubBar />
       <PanicOverlay />
       <MomInvoiceModal />
-      <AuthModal />
-      <MultiplayerLobbyModal />
-      <LeaderboardModal />
+      {activeModal !== 'none' && (
+        <Suspense fallback={null}>
+          {activeModal === 'auth' && <AuthModal />}
+          {activeModal === 'lobby' && <MultiplayerLobbyModal />}
+          {activeModal === 'leaderboard' && <LeaderboardModal />}
+        </Suspense>
+      )}
     </div>
   );
 }

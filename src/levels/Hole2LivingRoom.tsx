@@ -96,6 +96,42 @@ export const Hole2LivingRoom: React.FC = () => {
       {/* Living Room Door */}
       <RoomDoor position={[-6.36, 0, 4.6]} rotation={[0, Math.PI / 2, 0]} />
 
+      {/* Decorative Potted Corner Houseplant & Framed Wall Art */}
+      <group position={[-5.45, 0, -6.4]}>
+        <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.34, 0.24, 0.56, 12]} />
+          <meshStandardMaterial color="#d97706" roughness={0.75} />
+        </mesh>
+        {[0, 1, 2, 3, 4].map((i) => {
+          const a = (i * Math.PI * 2) / 5;
+          return (
+            <mesh
+              key={i}
+              position={[Math.cos(a) * 0.28, 0.82 + (i % 2) * 0.18, Math.sin(a) * 0.28]}
+              rotation={[Math.sin(a) * 0.45, a, Math.cos(a) * 0.45]}
+              castShadow
+            >
+              <dodecahedronGeometry args={[0.28]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#16a34a' : '#22c55e'} roughness={0.8} />
+            </mesh>
+          );
+        })}
+      </group>
+      <group position={[-6.36, 1.85, 0.6]}>
+        <mesh>
+          <boxGeometry args={[0.06, 1.15, 1.75]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.5} />
+        </mesh>
+        <mesh position={[0.035, 0, 0]}>
+          <boxGeometry args={[0.015, 0.98, 1.56]} />
+          <meshStandardMaterial color="#38bdf8" />
+        </mesh>
+        <mesh position={[0.045, 0.16, -0.3]}>
+          <boxGeometry args={[0.01, 0.36, 0.36]} />
+          <meshStandardMaterial color="#facc15" />
+        </mesh>
+      </group>
+
       {/* L-SHAPED COUCH BUNKER (Soft Bounce Absorption) */}
       <group position={[-1.4, 0, 1.4]}>
         {/* Main Couch Seat */}

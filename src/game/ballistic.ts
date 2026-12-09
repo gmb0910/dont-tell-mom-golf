@@ -43,10 +43,11 @@ export function computeShotVelocity(
   } else {
     quality = 'skull';
     // Late release in Red SKULL ZONE: 140% power, low-loft line-drive rocket + horizontal spray!
+    // 10.5 deg keeps the 20+ m/s laser at wall-mounted TV/window height across the room (~0.8-1.2m)
     speed = club.maxSpeed * 1.4;
-    loftDeg = clubId === 'putter' ? 3.5 : 7.5;
+    loftDeg = clubId === 'putter' ? 4 : 10.5;
     if (!deterministicForPreview) {
-      const spray = (Math.random() - 0.5) * 0.2; // +/- ~5.7 deg chaotic spray
+      const spray = (Math.random() - 0.5) * 0.16; // +/- ~4.5 deg chaotic spray
       yawUsed += spray;
     }
   }

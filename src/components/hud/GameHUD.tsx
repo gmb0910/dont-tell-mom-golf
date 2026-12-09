@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, RotateCcw, Receipt, Ear, Flag, Video, Users, Trophy } from 'lucide-react';
+import { Volume2, VolumeX, RotateCcw, Receipt, Ear, Flag, Video, Users, Trophy, Eye } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
 import { HOLES, NOISE_THRESHOLDS } from '../../game/constants';
@@ -13,6 +13,9 @@ export const GameHUD: React.FC = () => {
   const momSubtitle = useGameStore((s) => s.momSubtitle);
   const popups = useGameStore((s) => s.popups);
   const killCam = useGameStore((s) => s.killCam);
+  const impactFlash = useGameStore((s) => s.impactFlash);
+  const topDownPeek = useGameStore((s) => s.topDownPeek);
+  const setTopDownPeek = useGameStore((s) => s.setTopDownPeek);
   const muted = useGameStore((s) => s.muted);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const requestResetBall = useGameStore((s) => s.requestResetBall);
@@ -52,6 +55,15 @@ export const GameHUD: React.FC = () => {
 
   return (
     <>
+      {/* 110ms Impact Flash on Shatter */}
+      {impactFlash !== 'none' && (
+        <div
+          className={`fixed inset-0 z-30 pointer-events-none transition-opacity duration-100 ${
+            impactFlash === 'red' ? 'bg-rose-500/25' : 'bg-white/20'
+          }`}
+        />
+      )}
+
       {/* Kill-Cam Cinema Letterbox Bars */}
       {killCam.active && (
         <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between">
@@ -76,6 +88,17 @@ export const GameHUD: React.FC = () => {
                 Hole {hole.number} / {HOLES.length} · Par {hole.par}
               </span>
               <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setTopDownPeek(!topDownPeek)}
+                  title="Top-Down Room Peek [Tab]"
+                  className={`p-1 rounded-md transition cursor-pointer ${
+                    topDownPeek
+                      ? 'bg-sky-400 text-slate-950'
+                      : 'bg-white/5 hover:bg-white/15 text-sky-300'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                </button>
                 <button
                   onClick={() => setActiveModal('leaderboard')}
                   title="Leaderboards"

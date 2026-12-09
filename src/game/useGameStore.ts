@@ -58,9 +58,12 @@ interface GameState {
   groundedBanner: boolean;
   heroPlayBanner: boolean;
 
-  // Kill-Cam & Slow-Mo
+  // Kill-Cam, Slow-Mo & Visual Juice
   killCam: KillCamState;
   timeScale: number;
+  cameraShake: number;
+  impactFlash: 'none' | 'white' | 'red';
+  topDownPeek: boolean;
 
   // Destructibles & Repair Bill
   damages: DamageEntry[];
@@ -80,6 +83,9 @@ interface GameState {
   setAimYaw: (yaw: number) => void;
   adjustOrbit: (deltaYaw: number, deltaPitch?: number) => void;
   resetOrbit: () => void;
+  setTopDownPeek: (active: boolean) => void;
+  triggerCameraShake: (amount: number, flash?: 'white' | 'red') => void;
+  decayCameraShake: (dt: number) => void;
 
   setCharging: (charging: boolean) => void;
   setSwingPower: (power: number) => void;
@@ -171,6 +177,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     cameraSide: 1,
   },
   timeScale: 1,
+  cameraShake: 0,
+  impactFlash: 'none',
+  topDownPeek: false,
 
   damages: [],
   popups: [],
@@ -252,7 +261,28 @@ export const useGameStore = create<GameState>((set, get) => ({
     }));
   },
 
-  resetOrbit: () => set({ cameraOrbitYaw: 0, cameraOrbitPitch: 0.36 }),
+  resetOrbit: () => set({ cameraOrbitYaw: 0, cameraOrbitPitch: 0.36, topDownPeek: false }),
+
+  setTopDownPeek: (active) => set({ topDownPeek: active }),
+
+  triggerCameraShake: (amount, flash) => {
+    set((s) => ({
+      cameraShake: Math.min(1, Math.max(s.cameraShake, amount)),
+      impactFlash: flash || s.impactFlash,
+    }));
+    if (flash) {
+      window.setTimeout(() => {
+        set({ impactFlash: 'none' });
+      }, 110);
+    }
+  },
+
+  decayCameraShake: (dt) => {
+    const cur = get().cameraShake;
+    if (cur <= 0.001) return;
+    const next = Math.max(0, cur - dt * 2.8);
+    set({ cameraShake: next < 0.004 ? 0 : next });
+  },
 
   setCharging: (charging) => set({ isCharging: charging }),
   setSwingPower: (power) => set({ swingPower: power }),
@@ -455,6 +485,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }));
     state.addPopup(`-$${cost.toLocaleString()} ${itemName}`, 'red');
     state.addNoise(noiseAmount, fromRemote);
+    state.triggerCameraShake(cost >= 500 ? 0.85 : 0.45, cost >= 500 ? 'red' : 'white');
     if (targetId) {
       state.notifyKillCamImpact(targetId);
       if (!fromRemote) {

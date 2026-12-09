@@ -1,13 +1,15 @@
 import React from 'react';
-import { Skull, AlertTriangle, Lock } from 'lucide-react';
+import { Skull, AlertTriangle, Lock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { CLUBS, CLUB_ORDER, SWING_ZONES } from '../../game/constants';
+import { releaseUiSwingCharge, startUiSwingCharge } from '../../game/useControls';
 
 export const SwingAndClubBar: React.FC = () => {
   const phase = useGameStore((s) => s.phase);
   const selectedClub = useGameStore((s) => s.selectedClub);
   const driverConfiscated = useGameStore((s) => s.driverConfiscated);
   const selectClub = useGameStore((s) => s.selectClub);
+  const adjustAim = useGameStore((s) => s.adjustAim);
   const isCharging = useGameStore((s) => s.isCharging);
   const swingPower = useGameStore((s) => s.swingPower);
   const ballMoving = useGameStore((s) => s.ballMoving);
@@ -29,7 +31,7 @@ export const SwingAndClubBar: React.FC = () => {
         </div>
       )}
 
-      {/* Hold-and-Snap Swing Power Meter */}
+      {/* Hold-and-Snap Swing Power Meter + Touch/Click Swing Controls */}
       <div className="w-full bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 shadow-2xl pointer-events-auto">
         <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-1.5">
           <span className="text-amber-300">Chunk</span>
@@ -42,22 +44,20 @@ export const SwingAndClubBar: React.FC = () => {
 
         {/* Zone Track */}
         <div className="relative h-5 w-full rounded-full overflow-hidden bg-slate-900 border border-white/20 flex">
-          {/* Chunk Zone (0..36%) */}
           <div
             className="h-full bg-amber-500/35 border-r border-white/25"
             style={{ width: `${SWING_ZONES.chunkEnd * 100}%` }}
           />
-          {/* Green Sweet Spot (36..78%) */}
           <div
             className="h-full bg-emerald-500/45 border-r border-white/30"
             style={{ width: `${(SWING_ZONES.sweetEnd - SWING_ZONES.chunkEnd) * 100}%` }}
           />
-          {/* Red Skull Zone (78..100%) */}
           <div
-            className={`h-full flex-1 ${inSkull && isCharging ? 'bg-rose-500 animate-pulse' : 'bg-rose-600/50'}`}
+            className={`h-full flex-1 ${
+              inSkull && isCharging ? 'bg-rose-500 animate-pulse' : 'bg-rose-600/50'
+            }`}
           />
 
-          {/* Live Fill Bar */}
           <div
             className={`absolute top-0 bottom-0 left-0 transition-none ${
               inSkull
@@ -69,7 +69,6 @@ export const SwingAndClubBar: React.FC = () => {
             style={{ width: `${Math.min(100, swingPower * 100)}%`, opacity: isCharging ? 0.92 : 0.25 }}
           />
 
-          {/* Crisp Indicator Needle */}
           {isCharging && (
             <div
               className="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_#ffffff]"
@@ -78,8 +77,8 @@ export const SwingAndClubBar: React.FC = () => {
           )}
         </div>
 
-        <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-300">
-          <span>
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-300">
+          <div className="truncate">
             {ballMoving ? (
               <span className="text-sky-300 font-semibold">Ball in motion...</span>
             ) : isCharging ? (
@@ -94,9 +93,8 @@ export const SwingAndClubBar: React.FC = () => {
               )
             ) : (
               <span>
-                Hold <strong className="text-white">Left-Click</strong> or{' '}
-                <strong className="text-white">Space</strong> to Swing ·{' '}
-                <strong className="text-white">A/D</strong> Aim
+                Hold <strong className="text-white">Click</strong>/<strong className="text-white">Space</strong> ·{' '}
+                <strong className="text-white">A/D</strong> Aim · <strong className="text-white">Tab</strong> Peek
                 {!panicActive && (
                   <>
                     {' '}
@@ -105,8 +103,55 @@ export const SwingAndClubBar: React.FC = () => {
                 )}
               </span>
             )}
-          </span>
-          <span className="font-semibold text-slate-200">{activeClub.tagline}</span>
+          </div>
+
+          {/* Mobile / Touch-Friendly Aim & Hold-to-Swing Strip */}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={ballMoving}
+              onClick={() => adjustAim(0.12)}
+              aria-label="Aim Left"
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={ballMoving}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                startUiSwingCharge();
+              }}
+              onPointerUp={(e) => {
+                e.preventDefault();
+                releaseUiSwingCharge();
+              }}
+              onPointerLeave={() => {
+                if (isCharging) releaseUiSwingCharge();
+              }}
+              className={`px-3 py-1 rounded-lg font-display font-bold text-xs tracking-wide transition touch-none cursor-pointer disabled:opacity-40 ${
+                isCharging
+                  ? inSkull
+                    ? 'bg-rose-500 text-white'
+                    : inSweet
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'bg-amber-400 text-slate-950'
+                  : 'bg-emerald-500/90 hover:bg-emerald-400 text-slate-950'
+              }`}
+            >
+              {isCharging ? 'RELEASE!' : 'HOLD SWING'}
+            </button>
+            <button
+              type="button"
+              disabled={ballMoving}
+              onClick={() => adjustAim(-0.12)}
+              aria-label="Aim Right"
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 

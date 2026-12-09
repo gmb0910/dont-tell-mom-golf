@@ -12,10 +12,35 @@ function isUiBlockingControls(): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
 }
 
+export function startUiSwingCharge() {
+  if (isUiBlockingControls()) return;
+  const state = useGameStore.getState();
+  if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
+  soundEngine.unlock();
+  state.setTopDownPeek(false);
+  state.setCharging(true);
+  state.setSwingPower(0.05);
+}
+
+export function releaseUiSwingCharge() {
+  const state = useGameStore.getState();
+  if (!state.isCharging) return;
+  const charge = state.swingPower;
+  const computed = computeShotVelocity(state.selectedClub, charge, state.aimYaw, false);
+  state.fireShot({
+    club: state.selectedClub,
+    quality: computed.quality,
+    velocity: computed.velocity,
+    charge,
+    backswingCollision: false,
+  });
+}
+
 /**
  * Global keyboard & mouse controller:
  * - Horizontal mouse move or A/D / ArrowLeft-Right rotates aimYaw around ball
  * - Hold Right-Click drag or Q/E (when not in panic mode) orbits camera around room
+ * - Hold Tab (or click Peek) for elevated top-down room overview
  * - Hold Left-Click (on canvas) or Space charges the Hold-and-Snap swing meter; release fires shot
  * - Keys 1-4 select clubs; F triggers Act Natural; R resets ball to last safe lie
  */
@@ -35,6 +60,7 @@ export function useControls() {
       soundEngine.unlock();
       chargingSourceRef.current = source;
       chargeDirRef.current = 1;
+      state.setTopDownPeek(false);
       state.setCharging(true);
       state.setSwingPower(0.05);
     };
@@ -42,18 +68,7 @@ export function useControls() {
     const releaseCharge = (source: 'mouse' | 'space') => {
       if (chargingSourceRef.current !== source) return;
       chargingSourceRef.current = null;
-      const state = useGameStore.getState();
-      if (!state.isCharging) return;
-
-      const charge = state.swingPower;
-      const computed = computeShotVelocity(state.selectedClub, charge, state.aimYaw, false);
-      state.fireShot({
-        club: state.selectedClub,
-        quality: computed.quality,
-        velocity: computed.velocity,
-        charge,
-        backswingCollision: false,
-      });
+      releaseUiSwingCharge();
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -70,6 +85,9 @@ export function useControls() {
       else if (code === 'Digit4') state.selectClub('driver');
       else if (code === 'KeyF') {
         state.triggerActNatural();
+      } else if (code === 'Tab') {
+        e.preventDefault();
+        state.setTopDownPeek(true);
       } else if (code === 'KeyR') {
         if (e.shiftKey) {
           state.restartRound();
@@ -88,6 +106,8 @@ export function useControls() {
       keysRef.current.delete(e.code);
       if (e.code === 'Space') {
         releaseCharge('space');
+      } else if (e.code === 'Tab') {
+        useGameStore.getState().setTopDownPeek(false);
       }
     };
 

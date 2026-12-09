@@ -249,13 +249,37 @@ export const Hole1Bedroom: React.FC = () => {
 
       {/* ================= BREAKABLES ================= */}
 
+      {/* Decorative Media Console under TV & Wall Bookshelf */}
+      <mesh position={[0.35, 0.19, -6.1]} castShadow receiveShadow>
+        <boxGeometry args={[2.5, 0.36, 0.45]} />
+        <meshStandardMaterial color="#451a03" roughness={0.6} />
+      </mesh>
+      <group position={[5.25, 1.85, -0.4]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.26, 0.06, 1.4]} />
+          <meshStandardMaterial color="#92400e" roughness={0.6} />
+        </mesh>
+        {[
+          { z: -0.42, h: 0.28, c: '#ef4444' },
+          { z: -0.26, h: 0.32, c: '#38bdf8' },
+          { z: -0.1, h: 0.25, c: '#facc15' },
+          { z: 0.08, h: 0.3, c: '#22c55e' },
+          { z: 0.26, h: 0.27, c: '#a855f7' },
+        ].map((b, i) => (
+          <mesh key={i} position={[0, b.h / 2 + 0.03, b.z]} castShadow>
+            <boxGeometry args={[0.18, b.h, 0.11]} />
+            <meshStandardMaterial color={b.c} roughness={0.7} />
+          </mesh>
+        ))}
+      </group>
+
       {/* 1. WALL-MOUNTED 65" OLED TV ($1,400) — High-Value Kill-Cam Target! */}
       <DestructibleProp
         id="h1-oled-tv"
         name='65" OLED TV'
         cost={1400}
         noise={65}
-        position={[0.35, 1.12, -6.28]}
+        position={[0.35, 1.06, -6.28]}
         colliderHalfExtents={[1.22, 0.68, 0.14]}
         isHighValue={true}
         impactSpeedThreshold={2.2}

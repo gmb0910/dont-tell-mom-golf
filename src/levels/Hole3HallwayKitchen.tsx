@@ -154,8 +154,52 @@ export const Hole3HallwayKitchen: React.FC = () => {
         <meshStandardMaterial color="#334155" roughness={0.25} />
       </mesh>
 
+      {/* Stainless Steel Refrigerator with Colorful Magnets */}
+      <RigidBody type="fixed" position={[-5.75, 1.15, -8.8]} colliders="cuboid" userData={{ surface: 'wood' }}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1.15, 2.3, 1.25]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.65} roughness={0.28} />
+        </mesh>
+        {/* Fridge handles & colorful kid magnets */}
+        <mesh position={[0.59, 0.45, 0.32]}>
+          <boxGeometry args={[0.04, 0.55, 0.05]} />
+          <meshStandardMaterial color="#475569" metalness={0.8} />
+        </mesh>
+        <mesh position={[0.59, 0.55, -0.15]}>
+          <boxGeometry args={[0.02, 0.14, 0.14]} />
+          <meshStandardMaterial color="#ef4444" />
+        </mesh>
+        <mesh position={[0.59, 0.32, -0.25]}>
+          <boxGeometry args={[0.02, 0.12, 0.12]} />
+          <meshStandardMaterial color="#facc15" />
+        </mesh>
+        <mesh position={[0.59, 0.42, -0.02]}>
+          <boxGeometry args={[0.02, 0.12, 0.12]} />
+          <meshStandardMaterial color="#22c55e" />
+        </mesh>
+      </RigidBody>
+
+      {/* Island Pendant Lights */}
+      {[0.6, 2.4].map((px, i) => (
+        <group key={i} position={[px, 4.1, -6.9]}>
+          <mesh position={[0, 0.8, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 1.6, 6]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          <mesh>
+            <coneGeometry args={[0.28, 0.26, 14]} />
+            <meshStandardMaterial color="#f59e0b" emissive="#fde047" emissiveIntensity={0.45} />
+          </mesh>
+        </group>
+      ))}
+
       {/* DOG WATER BOWL HAZARD (+1 Stroke & Reset!) */}
       <group position={[-2.0, 0, -3.2]}>
+        {/* Decorative Bone Mat */}
+        <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[1.55, 1.35]} />
+          <meshStandardMaterial color="#fed7aa" roughness={0.95} />
+        </mesh>
         {/* Red Bowl Rim */}
         <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.56, 0.64, 0.2, 18]} />

@@ -4,6 +4,7 @@ import { Physics, useRapier } from '@react-three/rapier';
 import { useGameStore } from './useGameStore';
 import { useSessionStore } from './useSessionStore';
 import { GolfBall } from './GolfBall';
+import { BallTrail } from './BallTrail';
 import { RemotePlayers3D } from './RemotePlayers3D';
 import { TrajectoryPreview } from './TrajectoryPreview';
 import { CameraRig } from './CameraRig';
@@ -132,6 +133,7 @@ export const GameScene: React.FC = () => {
           {holeIndex === 2 && <Hole3HallwayKitchen />}
 
           <GolfBall />
+          <BallTrail />
           <RemotePlayers3D />
           <TrajectoryPreview />
         </Physics>

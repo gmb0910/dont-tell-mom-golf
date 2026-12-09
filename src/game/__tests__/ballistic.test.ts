@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeShotVelocity,
+  predictHighValueImpact,
+  samplePreviewTrajectory,
+} from '../ballistic';
+import { CLUBS, computeRank, HOLES } from '../constants';
+import { HighValueTarget } from '../types';
+
+describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
+  it('distinguishes Chunk, Sweet Spot, and 140% Red Skull Zone shots cleanly', () => {
+    const chunk = computeShotVelocity('iron', 0.2, 0, true);
+    const sweet = computeShotVelocity('iron', 0.78, 0, true);
+    const skull = computeShotVelocity('iron', 0.92, 0, true);
+
+    expect(chunk.quality).toBe('chunk');
+    expect(sweet.quality).toBe('sweet');
+    expect(skull.quality).toBe('skull');
+
+    expect(chunk.speed).toBeLessThan(sweet.speed * 0.4);
+    expect(sweet.speed).toBeCloseTo(CLUBS.iron.maxSpeed, 2);
+    expect(skull.speed).toBeCloseTo(CLUBS.iron.maxSpeed * 1.4, 2);
+    expect(skull.loftDeg).toBeLessThan(sweet.loftDeg);
+  });
+
+  it('previews strictly the first 20% of flight', () => {
+    const start: [number, number, number] = [0, 0.14, 4.7];
+    const pts = samplePreviewTrajectory(start, 'wedge', 0, 0.7, 10);
+    expect(pts).toHaveLength(10);
+    // Ballistic range of a 47 deg lob wedge at ~10 m/s is ~10m, so 20% preview stays under ~2.5m
+    const last = pts[pts.length - 1];
+    const horizDist = Math.hypot(last[0] - start[0], last[2] - start[2]);
+    expect(horizDist).toBeGreaterThan(0.5);
+    expect(horizDist).toBeLessThan(2.6);
+  });
+
+  it('locks Predictive Kill-Cam onto Hole 1 65" OLED TV on a 7-Iron Skull Rocket from the tee', () => {
+    const hole1 = HOLES[0];
+    const tvTarget: HighValueTarget = {
+      id: 'h1-oled-tv',
+      name: '65" OLED TV',
+      cost: 1400,
+      center: [0.35, 1.06, -6.28],
+      halfExtents: [1.22, 0.68, 0.14],
+      isHighValue: true,
+      broken: false,
+    };
+
+    // Aim straight from tee (0.2, 0.14, 4.7) toward TV (0.35, 1.06, -6.28)
+    const yawToTv = Math.atan2(-(tvTarget.center[0] - hole1.teePosition[0]), -(tvTarget.center[2] - hole1.teePosition[2]));
+    const shot = computeShotVelocity('iron', 0.9, yawToTv, true);
+    const pred = predictHighValueImpact(hole1.teePosition, shot.velocity, [tvTarget], hole1.ceilingHeight);
+
+    expect(pred).not.toBeNull();
+    expect(pred?.target.id).toBe('h1-oled-tv');
+    // Verify it hits right inside the TV vertical screen height (0.38..1.74m)
+    expect(pred!.impactPoint[1]).toBeGreaterThan(0.5);
+    expect(pred!.impactPoint[1]).toBeLessThan(1.65);
+  });
+
+  it('does not trigger Kill-Cam on broken targets or slow putts', () => {
+    const tvTarget: HighValueTarget = {
+      id: 'h1-oled-tv',
+      name: '65" OLED TV',
+      cost: 1400,
+      center: [0.35, 1.06, -6.28],
+      halfExtents: [1.22, 0.68, 0.14],
+      isHighValue: true,
+      broken: true,
+    };
+    const shot = computeShotVelocity('iron', 0.9, 0, true);
+    expect(predictHighValueImpact([0.2, 0.14, 4.7], shot.velocity, [tvTarget], 2.6)).toBeNull();
+  });
+
+  it('computes S, A, B, and F Mom Invoice ranks accurately', () => {
+    expect(computeRank(11, 12, 0).grade).toBe('S');
+    expect(computeRank(12, 12, 0).grade).toBe('S');
+    expect(computeRank(12, 12, 120).grade).toBe('A');
+    expect(computeRank(15, 12, 350).grade).toBe('B');
+    expect(computeRank(10, 12, 1500).grade).toBe('F');
+  });
+});
