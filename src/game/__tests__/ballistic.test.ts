@@ -8,19 +8,23 @@ import { CLUBS, computeRank, HOLES } from '../constants';
 import { HighValueTarget } from '../types';
 
 describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
-  it('distinguishes Chunk, Sweet Spot, and 140% Red Skull Zone shots cleanly', () => {
-    const chunk = computeShotVelocity('iron', 0.2, 0, true);
-    const sweet = computeShotVelocity('iron', 0.78, 0, true);
+  it('distinguishes Chunk, Sweet Spot (smooth 20%-100%), and 140% Red Skull Zone shots cleanly', () => {
+    const chunk = computeShotVelocity('iron', 0.10, 0, true);
+    const softSweet = computeShotVelocity('iron', 0.20, 0, true);
+    const fullSweet = computeShotVelocity('iron', 0.80, 0, true);
     const skull = computeShotVelocity('iron', 0.92, 0, true);
 
     expect(chunk.quality).toBe('chunk');
-    expect(sweet.quality).toBe('sweet');
+    expect(softSweet.quality).toBe('sweet');
+    expect(fullSweet.quality).toBe('sweet');
     expect(skull.quality).toBe('skull');
 
-    expect(chunk.speed).toBeLessThan(sweet.speed * 0.4);
-    expect(sweet.speed).toBeCloseTo(CLUBS.iron.maxSpeed, 2);
+    expect(chunk.speed).toBeLessThan(fullSweet.speed * 0.25);
+    expect(softSweet.speed).toBeGreaterThan(fullSweet.speed * 0.20);
+    expect(softSweet.speed).toBeLessThan(fullSweet.speed * 0.35);
+    expect(fullSweet.speed).toBeCloseTo(CLUBS.iron.maxSpeed, 2);
     expect(skull.speed).toBeCloseTo(CLUBS.iron.maxSpeed * 1.4, 2);
-    expect(skull.loftDeg).toBeLessThan(sweet.loftDeg);
+    expect(skull.loftDeg).toBeLessThan(fullSweet.loftDeg);
   });
 
   it('previews strictly the first 20% of flight', () => {

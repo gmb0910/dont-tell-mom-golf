@@ -52,9 +52,9 @@ export const CLUB_ORDER: ClubId[] = ['putter', 'wedge', 'iron', 'driver'];
 
 // Hold-and-Snap Swing Meter Zones (0 to 1)
 export const SWING_ZONES = {
-  chunkEnd: 0.36, // 0..0.36 -> Chunk
-  sweetEnd: 0.78, // 0.36..0.78 -> Green Sweet Spot
-  // 0.78..1.0 -> Red Skull Zone (140% low-loft rocket)
+  chunkEnd: 0.16, // 0..0.16 -> Early accidental tap / Chunk
+  sweetEnd: 0.80, // 0.16..0.80 -> Wide linear Green Sweet Spot (20%..100% power)
+  // 0.80..1.0 -> Red Skull Zone (140% low-loft rocket)
 };
 
 export const NOISE_THRESHOLDS = {

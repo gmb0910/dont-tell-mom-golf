@@ -101,20 +101,21 @@ export const TitleOverlay: React.FC = () => {
       {/* Quick 3-Line Visual Control Guide */}
       <div className="w-full max-w-2xl bg-slate-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-5 py-3.5 text-xs sm:text-sm text-slate-200 space-y-1.5 shadow-2xl pointer-events-auto">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-bold text-sky-300 uppercase tracking-wider text-[11px]">Aim &amp; Look</span>
+          <span className="font-bold text-sky-300 uppercase tracking-wider text-[11px]">Precision Aim</span>
           <span>
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Mouse</kbd> or{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">A/D</kbd> Aim ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Right-Click</kbd> /{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Q/E</kbd> Orbit Room
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Right-Drag</kbd> /{' '}
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">A·D</kbd> /{' '}
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Scroll</kbd> Aim ·{' '}
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">C</kbd> Face Cup ·{' '}
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Tab</kbd> Peek
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Hold &amp; Snap</span>
+          <span className="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Power &amp; Shoot</span>
           <span>
             Hold <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Left-Click</kbd> /{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Space</kbd> · Release in{' '}
-            <span className="text-emerald-300 font-bold">Green</span> (Avoid <span className="text-rose-400 font-bold">Red Skull</span>!)
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Space</kbd> (or drag the Power Bar!) ·{' '}
+            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Esc</kbd> Cancel
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">

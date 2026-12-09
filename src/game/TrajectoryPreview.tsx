@@ -15,7 +15,8 @@ export const TrajectoryPreview: React.FC = () => {
 
   const visible = phase === 'playing' && !ballMoving && !actNaturalBanner;
 
-  const previewCharge = isCharging ? Math.max(0.25, swingPower) : 0.68;
+  // When idle, preview a clean 60% medium swing; while charging, expand/shrink smoothly in real time!
+  const previewCharge = isCharging ? Math.max(0.06, swingPower) : 0.54;
 
   const points = useMemo(() => {
     if (!visible) return [];
@@ -31,9 +32,9 @@ export const TrajectoryPreview: React.FC = () => {
     else dotColor = '#ef4444';
   }
 
-  const groundY = Math.max(0.014, ballPosition[1] - 0.055);
-  const chevronX = ballPosition[0] - Math.sin(aimYaw) * 0.28;
-  const chevronZ = ballPosition[2] - Math.cos(aimYaw) * 0.28;
+  const groundY = Math.max(0.015, ballPosition[1] - 0.052);
+  const fwdX = -Math.sin(aimYaw);
+  const fwdZ = -Math.cos(aimYaw);
 
   return (
     <group>
@@ -43,30 +44,47 @@ export const TrajectoryPreview: React.FC = () => {
         rotation={[-Math.PI / 2, 0, aimYaw]}
       >
         <ringGeometry args={[0.14, 0.18, 24]} />
-        <meshBasicMaterial color={dotColor} transparent opacity={0.88} />
+        <meshBasicMaterial color={dotColor} transparent opacity={0.9} />
       </mesh>
 
-      {/* Directional aiming chevron ahead of the ball */}
+      {/* Directional aiming chevron ahead of ball */}
       <mesh
-        position={[chevronX, ballPosition[1] - 0.036, chevronZ]}
+        position={[ballPosition[0] + fwdX * 0.28, ballPosition[1] - 0.036, ballPosition[2] + fwdZ * 0.28]}
         rotation={[-Math.PI / 2, 0, aimYaw]}
       >
-        <coneGeometry args={[0.055, 0.12, 3]} />
+        <coneGeometry args={[0.06, 0.13, 3]} />
         <meshBasicMaterial color={dotColor} transparent opacity={0.95} />
       </mesh>
 
-      {/* Short 20% dotted trajectory arc + grounded floor projection dots */}
+      {/* Subtle Ground Aim Sightline Dashes (~3.6m) so horizontal alignment is crystal-clear */}
+      {[0.65, 1.15, 1.65, 2.15, 2.65, 3.15, 3.65].map((dist, idx) => (
+        <mesh
+          key={`guide-${idx}`}
+          position={[ballPosition[0] + fwdX * dist, groundY, ballPosition[2] + fwdZ * dist]}
+          rotation={[-Math.PI / 2, 0, aimYaw]}
+        >
+          <planeGeometry args={[0.032, 0.22]} />
+          <meshBasicMaterial
+            color="#ffffff"
+            transparent
+            opacity={Math.max(0.14, 0.58 - idx * 0.07)}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+
+      {/* Short 20% dotted 3D trajectory arc + grounded floor shadow dots */}
       {points.map((pt, idx) => {
-        const scale = 1 - idx * 0.065;
-        const opacity = 0.95 - idx * 0.07;
+        const scale = 1 - idx * 0.06;
+        const opacity = 0.96 - idx * 0.065;
         const heightDelta = pt[1] - groundY;
         return (
           <React.Fragment key={idx}>
             <mesh position={pt}>
-              <sphereGeometry args={[0.036 * scale, 10, 10]} />
+              <sphereGeometry args={[0.038 * scale, 10, 10]} />
               <meshBasicMaterial color={dotColor} transparent opacity={opacity} />
             </mesh>
-            {heightDelta > 0.09 && (
+            {heightDelta > 0.08 && (
               <mesh position={[pt[0], groundY, pt[2]]} rotation={[-Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[0.028 * scale, 10]} />
                 <meshBasicMaterial color="#0f172a" transparent opacity={opacity * 0.35} />

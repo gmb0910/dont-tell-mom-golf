@@ -31,14 +31,14 @@ export function computeShotVelocity(
 
   if (clamped < SWING_ZONES.chunkEnd) {
     quality = 'chunk';
-    const frac = Math.max(0.18, clamped / SWING_ZONES.chunkEnd);
-    speed = club.maxSpeed * (0.16 + 0.14 * frac);
-    loftDeg = Math.min(club.loftDeg * 0.35, 8);
+    const frac = Math.max(0.15, clamped / SWING_ZONES.chunkEnd);
+    speed = club.maxSpeed * (0.08 + 0.10 * frac);
+    loftDeg = Math.min(club.loftDeg * 0.35, 7);
   } else if (clamped <= SWING_ZONES.sweetEnd) {
     quality = 'sweet';
-    // Smooth power control across the green zone (55%..100% of club maxSpeed)
+    // Smooth, continuous power control across the green zone (20% soft tap -> 100% full shot)
     const t = (clamped - SWING_ZONES.chunkEnd) / (SWING_ZONES.sweetEnd - SWING_ZONES.chunkEnd);
-    speed = club.maxSpeed * (0.52 + 0.48 * t);
+    speed = club.maxSpeed * (0.20 + 0.80 * t);
     loftDeg = club.loftDeg;
   } else {
     quality = 'skull';
