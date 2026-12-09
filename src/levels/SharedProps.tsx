@@ -16,49 +16,56 @@ export const RoomDoor: React.FC<{
     if (panicActive) {
       const t = clock.getElapsedTime();
       knobRef.current.rotation.z = Math.sin(t * 42) * 0.48;
-      knobRef.current.position.z = 0.09 + Math.sin(t * 36) * 0.015;
+      knobRef.current.position.z = 0.095 + Math.sin(t * 36) * 0.015;
     } else {
       knobRef.current.rotation.z = 0;
-      knobRef.current.position.z = 0.09;
+      knobRef.current.position.z = 0.095;
     }
   });
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Door Frame */}
-      <mesh position={[0, 1.08, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.08, 2.18, 0.1]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+      {/* Molded White Door Casing */}
+      <mesh position={[0, 1.09, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.14, 2.2, 0.1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.45} />
       </mesh>
       {/* Door Leaf */}
-      <mesh position={[0, 1.05, 0.02]} castShadow receiveShadow>
-        <boxGeometry args={[0.94, 2.08, 0.08]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
+      <mesh position={[0, 1.05, 0.025]} castShadow receiveShadow>
+        <boxGeometry args={[0.96, 2.08, 0.08]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
       </mesh>
-      {/* Decorative recessed panels */}
-      <mesh position={[0, 1.48, 0.065]}>
-        <boxGeometry args={[0.62, 0.65, 0.02]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.6} />
+      {/* 4 Craftsman Recessed Panels */}
+      {[
+        [-0.22, 1.52],
+        [0.22, 1.52],
+        [-0.22, 0.62],
+        [0.22, 0.62],
+      ].map(([px, py], i) => (
+        <mesh key={i} position={[px, py, 0.07]}>
+          <boxGeometry args={[0.32, 0.64, 0.02]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
+        </mesh>
+      ))}
+      {/* Brass Backplate & Animated Rattling Doorknob */}
+      <mesh position={[0.36, 1.0, 0.072]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.055, 0.055, 0.015, 14]} />
+        <meshStandardMaterial color="#d97706" metalness={0.85} roughness={0.22} />
       </mesh>
-      <mesh position={[0, 0.62, 0.065]}>
-        <boxGeometry args={[0.62, 0.65, 0.02]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.6} />
-      </mesh>
-      {/* Animated Rattling Doorknob */}
-      <group ref={knobRef} position={[0.34, 1.0, 0.09]}>
+      <group ref={knobRef} position={[0.36, 1.0, 0.095]}>
         <mesh castShadow>
-          <sphereGeometry args={[0.055, 12, 12]} />
+          <sphereGeometry args={[0.048, 14, 14]} />
           <meshStandardMaterial
-            color={panicActive ? '#f87171' : '#f59e0b'}
-            metalness={0.8}
-            roughness={0.2}
+            color={panicActive ? '#f87171' : '#fbbf24'}
+            metalness={0.85}
+            roughness={0.18}
             emissive={panicActive ? '#ef4444' : '#000000'}
-            emissiveIntensity={panicActive ? 0.6 : 0}
+            emissiveIntensity={panicActive ? 0.7 : 0}
           />
         </mesh>
-        <mesh position={[0.04, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.12, 8]} />
-          <meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} />
+        <mesh position={[0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.016, 0.014, 0.11, 10]} />
+          <meshStandardMaterial color="#fbbf24" metalness={0.85} roughness={0.2} />
         </mesh>
       </group>
     </group>
@@ -70,36 +77,47 @@ export const CupMarkerFlag: React.FC<{
   ringRadius?: number;
 }> = ({ position, ringRadius = 0.32 }) => {
   const ringRef = useRef<THREE.Mesh>(null);
-  const flagRef = useRef<THREE.Mesh>(null);
+  const flagRef = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (ringRef.current) {
-      const s = 1 + Math.sin(t * 4) * 0.08;
+      const s = 1 + Math.sin(t * 4.2) * 0.08;
       ringRef.current.scale.set(s, s, 1);
     }
     if (flagRef.current) {
-      flagRef.current.rotation.y = Math.sin(t * 3.5) * 0.22;
+      flagRef.current.rotation.y = Math.sin(t * 3.8) * 0.24;
     }
   });
 
   return (
     <group position={position}>
       {/* Glowing target ring */}
-      <mesh ref={ringRef} position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[ringRadius * 0.78, ringRadius, 28]} />
-        <meshBasicMaterial color="#4ade80" transparent opacity={0.9} side={THREE.DoubleSide} />
+      <mesh ref={ringRef} position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[ringRadius * 0.78, ringRadius, 32]} />
+        <meshBasicMaterial color="#4ade80" transparent opacity={0.92} side={THREE.DoubleSide} />
       </mesh>
-      {/* Flagpole */}
-      <mesh position={[0, 0.72, 0]} castShadow>
-        <cylinderGeometry args={[0.016, 0.016, 1.4, 8]} />
-        <meshStandardMaterial color="#f8fafc" metalness={0.4} roughness={0.3} />
+      {/* Striped Flagpole */}
+      <mesh position={[0, 0.7, 0]} castShadow>
+        <cylinderGeometry args={[0.015, 0.015, 1.38, 10]} />
+        <meshStandardMaterial color="#f8fafc" metalness={0.3} roughness={0.3} />
+      </mesh>
+      {/* Gold Top Finial */}
+      <mesh position={[0, 1.4, 0]}>
+        <sphereGeometry args={[0.032, 10, 10]} />
+        <meshStandardMaterial color="#facc15" metalness={0.75} roughness={0.25} />
       </mesh>
       {/* Bright pennant flag */}
-      <mesh ref={flagRef} position={[0.2, 1.24, 0]} castShadow>
-        <boxGeometry args={[0.38, 0.22, 0.02]} />
-        <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.35} />
-      </mesh>
+      <group ref={flagRef} position={[0, 1.24, 0]}>
+        <mesh position={[0.21, 0, 0]} castShadow>
+          <boxGeometry args={[0.42, 0.24, 0.018]} />
+          <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.3} roughness={0.5} />
+        </mesh>
+        <mesh position={[0.21, 0, 0.011]}>
+          <boxGeometry args={[0.26, 0.06, 0.005]} />
+          <meshStandardMaterial color="#ffffff" />
+        </mesh>
+      </group>
     </group>
   );
 };
@@ -108,7 +126,12 @@ export const DrywallWall: React.FC<{
   position: [number, number, number];
   size: [number, number, number];
   color?: string;
-}> = ({ position, size, color = '#fef3c7' }) => {
+  map?: THREE.Texture;
+  withTrim?: boolean;
+}> = ({ position, size, color = '#fef3c7', map, withTrim = true }) => {
+  const [w, h, d] = size;
+  const isLongX = w >= d;
+
   return (
     <RigidBody
       type="fixed"
@@ -116,11 +139,57 @@ export const DrywallWall: React.FC<{
       colliders={false}
       userData={{ surface: 'drywall', kind: 'wall' }}
     >
-      <CuboidCollider args={[size[0] / 2, size[1] / 2, size[2] / 2]} restitution={0.55} friction={0.35} />
+      <CuboidCollider args={[w / 2, h / 2, d / 2]} restitution={0.55} friction={0.35} />
       <mesh receiveShadow castShadow>
         <boxGeometry args={size} />
-        <meshStandardMaterial color={color} roughness={0.85} />
+        <meshStandardMaterial color={map ? '#ffffff' : color} map={map} roughness={0.86} />
       </mesh>
+
+      {/* Crisp Architectural White Baseboard & Crown Molding */}
+      {withTrim && (
+        <>
+          <mesh position={[0, -h / 2 + 0.075, 0]} receiveShadow>
+            <boxGeometry
+              args={isLongX ? [w, 0.15, d + 0.045] : [w + 0.045, 0.15, d]}
+            />
+            <meshStandardMaterial color="#ffffff" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, h / 2 - 0.055, 0]}>
+            <boxGeometry
+              args={isLongX ? [w, 0.11, d + 0.04] : [w + 0.04, 0.11, d]}
+            />
+            <meshStandardMaterial color="#ffffff" roughness={0.45} />
+          </mesh>
+        </>
+      )}
+    </RigidBody>
+  );
+};
+
+/**
+ * Bright warm plaster ceiling visible from inside the room, automatically fading out
+ * cleanly when Top-Down Room Peek [Tab] is active!
+ */
+export const RoomCeiling: React.FC<{
+  position: [number, number, number];
+  size: [number, number, number];
+}> = ({ position, size }) => {
+  const topDownPeek = useGameStore((s) => s.topDownPeek);
+
+  return (
+    <RigidBody
+      type="fixed"
+      position={position}
+      colliders={false}
+      userData={{ surface: 'drywall', kind: 'ceiling' }}
+    >
+      <CuboidCollider args={[size[0] / 2, size[1] / 2, size[2] / 2]} restitution={0.5} />
+      {!topDownPeek && (
+        <mesh receiveShadow>
+          <boxGeometry args={size} />
+          <meshStandardMaterial color="#fffbeb" roughness={0.92} />
+        </mesh>
+      )}
     </RigidBody>
   );
 };

@@ -84,8 +84,8 @@ export const HOLES: HoleMeta[] = [
     name: 'The Bedroom',
     subtitle: '8ft Ceiling · Shag Carpet · Spinning Fan',
     par: 3,
-    teePosition: [0.2, 0.14, 4.7],
-    defaultAimYaw: 0.14, // slightly left toward hamper/trampoline lane, TV dead ahead
+    teePosition: [0.2, 0.14, 3.85],
+    defaultAimYaw: 0.12, // slightly left toward hamper/trampoline lane, TV dead ahead
     cupPosition: [-1.8, 0.25, -4.5],
     cupName: 'Laundry Hamper',
     ceilingHeight: 2.6,
@@ -97,7 +97,7 @@ export const HOLES: HoleMeta[] = [
     name: 'The Living Room',
     subtitle: 'Fast Hardwood · Patrolling Roomba · Fish Tank',
     par: 4,
-    teePosition: [-3.9, 0.14, 5.7],
+    teePosition: [-3.9, 0.14, 4.95],
     defaultAimYaw: -0.52, // angled across living room toward right-back armchair
     cupPosition: [4.35, 0.08, -5.4],
     cupName: 'Taped Solo Cup',
@@ -110,7 +110,7 @@ export const HOLES: HoleMeta[] = [
     name: 'Hallway to Kitchen Island',
     subtitle: 'Staircase Drop · Dog Bowl Hazard · Frying Pan',
     par: 5,
-    teePosition: [0.0, 3.14, 8.2],
+    teePosition: [0.0, 3.14, 7.35],
     defaultAimYaw: 0.0, // straight down the upstairs hallway & staircase
     cupPosition: [2.0, 1.04, -7.1],
     cupName: 'Kitchen Stock Pot',

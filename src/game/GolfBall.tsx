@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   BallCollider,
@@ -13,6 +13,7 @@ import { multiplayerBridge } from './multiplayerBridge';
 import { CLUBS, HOLES, NOISE_VALUES } from './constants';
 import { predictHighValueImpact } from './ballistic';
 import { soundEngine } from '../audio/soundEngine';
+import { getGolfBallBumpTexture } from './textures';
 import { SurfaceType } from './types';
 
 export const BALL_RADIUS = 0.065;
@@ -36,6 +37,7 @@ export const GolfBall: React.FC = () => {
   const actNaturalBanner = useGameStore((s) => s.actNaturalBanner);
   const scuffMarks = useGameStore((s) => s.scuffMarks);
   const ballColor = useSessionStore((s) => s.profile.ballColor);
+  const ballBump = useMemo(() => getGolfBallBumpTexture(), []);
 
   const hole = HOLES[holeIndex];
 
@@ -249,26 +251,24 @@ export const GolfBall: React.FC = () => {
       }
     }
 
-    // 7. Animate visual golf club next to ball
+    // 7. Animate unified golf club swinging around a realistic hands pivot above the ball
     if (clubGroupRef.current) {
       clubGroupRef.current.position.set(pos.x, pos.y, pos.z);
       clubGroupRef.current.rotation.y = state.aimYaw;
-      if (swingAnimRef.current.active) {
-        swingAnimRef.current.elapsed += dt;
-        const p = Math.min(1, swingAnimRef.current.elapsed / 0.22);
-        // Quick follow-through snap
-        clubGroupRef.current.rotation.x = THREE.MathUtils.lerp(-1.1, 1.05, p);
-        if (p >= 1) {
-          swingAnimRef.current.active = false;
+      const swingPivot = clubGroupRef.current.children[0];
+      if (swingPivot) {
+        if (swingAnimRef.current.active) {
+          swingAnimRef.current.elapsed += dt;
+          const p = Math.min(1, swingAnimRef.current.elapsed / 0.22);
+          swingPivot.rotation.x = THREE.MathUtils.lerp(-1.05, 0.92, p);
+          if (p >= 1) {
+            swingAnimRef.current.active = false;
+          }
+        } else if (state.isCharging) {
+          swingPivot.rotation.x = -state.swingPower * 1.15;
+        } else {
+          swingPivot.rotation.x = THREE.MathUtils.lerp(swingPivot.rotation.x, -0.06, dt * 12);
         }
-      } else if (state.isCharging) {
-        clubGroupRef.current.rotation.x = -state.swingPower * 1.25;
-      } else {
-        clubGroupRef.current.rotation.x = THREE.MathUtils.lerp(
-          clubGroupRef.current.rotation.x,
-          0,
-          dt * 12
-        );
       }
     }
   });
@@ -410,42 +410,76 @@ export const GolfBall: React.FC = () => {
       >
         <BallCollider args={[BALL_RADIUS]} />
         <mesh castShadow receiveShadow>
-          <sphereGeometry args={[BALL_RADIUS, 20, 20]} />
-          <meshStandardMaterial color={ballColor || '#ffffff'} roughness={0.25} metalness={0.05} />
+          <sphereGeometry args={[BALL_RADIUS, 24, 24]} />
+          <meshStandardMaterial
+            color={ballColor || '#ffffff'}
+            bumpMap={ballBump}
+            bumpScale={0.008}
+            roughness={0.24}
+            metalness={0.06}
+          />
         </mesh>
       </RigidBody>
 
-      {/* Stylized low-poly golf club beside ball */}
+      {/* Unified, properly joined low-poly golf club positioned cleanly behind the ball */}
       {showClub && (
         <group ref={clubGroupRef}>
-          <group position={[0.16, 0.56, 0.08]}>
-            {/* Shaft */}
-            <mesh position={[0, -0.24, 0]} rotation={[0, 0, 0.16]} castShadow>
-              <cylinderGeometry args={[0.012, 0.015, 0.85, 8]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.2} />
-            </mesh>
-            {/* Grip */}
-            <mesh position={[0.055, 0.12, 0]} rotation={[0, 0, 0.16]} castShadow>
-              <cylinderGeometry args={[0.019, 0.018, 0.24, 8]} />
-              <meshStandardMaterial color="#1e293b" roughness={0.8} />
-            </mesh>
-            {/* Club Head */}
-            <mesh
-              position={[-0.1, -0.62, -0.02]}
-              rotation={[0, 0.1, 0]}
-              castShadow
-            >
-              <boxGeometry
-                args={
-                  selectedClub === 'driver'
-                    ? [0.16, 0.11, 0.14]
-                    : selectedClub === 'putter'
-                    ? [0.14, 0.05, 0.06]
-                    : [0.12, 0.075, 0.055]
-                }
-              />
-              <meshStandardMaterial color={clubColor} metalness={0.5} roughness={0.25} />
-            </mesh>
+          {/* Swing Pivot at Hands Height */}
+          <group position={[0.26, 0.72, 0.14]}>
+            {/* Single Angled Shaft Assembly (all parts in the SAME local axis!) */}
+            <group rotation={[0, 0, -0.26]}>
+              {/* Rubber Grip (Top of shaft) */}
+              <mesh position={[0, -0.02, 0]} castShadow>
+                <cylinderGeometry args={[0.017, 0.015, 0.24, 12]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.85} />
+              </mesh>
+              {/* Grip Accent Ring */}
+              <mesh position={[0, -0.14, 0]}>
+                <cylinderGeometry args={[0.0175, 0.0175, 0.02, 12]} />
+                <meshStandardMaterial color={clubColor} roughness={0.4} />
+              </mesh>
+              {/* Tapered Chrome Shaft */}
+              <mesh position={[0, -0.44, 0]} castShadow>
+                <cylinderGeometry args={[0.012, 0.009, 0.58, 10]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.18} />
+              </mesh>
+              {/* Black Hosel Ferrule */}
+              <mesh position={[0, -0.73, 0]}>
+                <cylinderGeometry args={[0.013, 0.014, 0.04, 10]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.4} />
+              </mesh>
+              {/* Club Head attached directly to bottom of hosel */}
+              <group position={[-0.055, -0.76, -0.01]} rotation={[0, 0, 0.26]}>
+                {selectedClub === 'driver' ? (
+                  <>
+                    <mesh castShadow>
+                      <boxGeometry args={[0.14, 0.09, 0.12]} />
+                      <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.22} />
+                    </mesh>
+                    <mesh position={[0, 0.047, 0]}>
+                      <boxGeometry args={[0.12, 0.012, 0.1]} />
+                      <meshStandardMaterial color={clubColor} metalness={0.4} roughness={0.3} />
+                    </mesh>
+                  </>
+                ) : selectedClub === 'putter' ? (
+                  <mesh castShadow>
+                    <boxGeometry args={[0.14, 0.04, 0.048]} />
+                    <meshStandardMaterial color={clubColor} metalness={0.7} roughness={0.22} />
+                  </mesh>
+                ) : (
+                  <>
+                    <mesh rotation={[0.22, 0, 0]} castShadow>
+                      <boxGeometry args={[0.12, 0.065, 0.026]} />
+                      <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
+                    </mesh>
+                    <mesh position={[0, -0.012, 0.014]} rotation={[0.22, 0, 0]}>
+                      <boxGeometry args={[0.1, 0.036, 0.012]} />
+                      <meshStandardMaterial color={clubColor} metalness={0.4} roughness={0.35} />
+                    </mesh>
+                  </>
+                )}
+              </group>
+            </group>
           </group>
         </group>
       )}
@@ -464,7 +498,7 @@ export const GolfBall: React.FC = () => {
             </>
           ) : (
             <>
-              <sphereGeometry args={[0.09, 10, 10]} />
+              <sphereGeometry args={[0.075, 10, 10]} />
               <meshStandardMaterial color="#334155" roughness={0.95} />
             </>
           )}

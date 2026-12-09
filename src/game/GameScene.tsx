@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics, useRapier } from '@react-three/rapier';
+import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
 import { useSessionStore } from './useSessionStore';
 import { GolfBall } from './GolfBall';
@@ -80,28 +81,37 @@ export const GameScene: React.FC = () => {
     w.__DTMG_SESSION = useSessionStore;
   }, []);
 
-  const bgColors = ['#1e293b', '#172554', '#0f2922'];
+  const bgColors = ['#fff7ed', '#f0f9ff', '#ecfdf5'];
 
   return (
     <Canvas
-      shadows
+      shadows="percentage"
       dpr={[1, 2]}
-      camera={{ fov: 56, near: 0.1, far: 80, position: [0, 2.2, 7] }}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.06,
+      }}
+      camera={{ fov: 62, near: 0.1, far: 80, position: [0, 2.0, 6.2] }}
       className="w-full h-full block"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <color attach="background" args={[bgColors[holeIndex] || '#1e293b']} />
+      <color attach="background" args={[bgColors[holeIndex] || '#fff7ed']} />
 
-      {/* Warm bright stylized indoor lighting inspired by Indoor Baseball / What the Golf? */}
-      <ambientLight intensity={killCamActive ? 0.45 : 0.72} color="#fff7ed" />
-      <hemisphereLight args={['#fffbeb', '#cbd5e1', 0.55]} />
+      {/* Warm sunlit stylized indoor lighting (Nintendo / What the Golf? look) */}
+      <ambientLight intensity={killCamActive ? 0.38 : 0.56} color="#fff7ed" />
+      <hemisphereLight args={['#fffbeb', '#d6c3a5', 0.62]} />
+
+      {/* Primary sunlit key light streaming through the room window */}
       <directionalLight
-        position={[4, 9, 5]}
-        intensity={1.35}
-        color="#fffbeb"
+        position={[-6, 8.5, 4.5]}
+        intensity={1.55}
+        color="#fff4d6"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.025}
         shadow-camera-near={0.5}
         shadow-camera-far={30}
         shadow-camera-left={-10}
@@ -109,14 +119,20 @@ export const GameScene: React.FC = () => {
         shadow-camera-top={10}
         shadow-camera-bottom={-10}
       />
+
+      {/* Cool sky fill from opposite corner for crisp architectural form */}
+      <directionalLight position={[6, 5, -5]} intensity={0.45} color="#dbeafe" />
+
+      {/* Warm overhead room fixture glow */}
       <pointLight
-        position={holeIndex === 2 ? [0, 4.8, 3.8] : [0, 2.2, 0]}
-        intensity={1.1}
+        position={holeIndex === 2 ? [0, 4.7, 4.0] : [0, 2.25, 0.4]}
+        intensity={0.95}
         distance={16}
-        color="#fef3c7"
+        decay={1.4}
+        color="#fde68a"
       />
       {holeIndex === 2 && (
-        <pointLight position={[1.5, 4.4, -6.5]} intensity={1.2} distance={15} color="#e0f2fe" />
+        <pointLight position={[1.5, 4.2, -6.8]} intensity={1.1} distance={15} decay={1.4} color="#fef3c7" />
       )}
 
       <Suspense fallback={null}>

@@ -22,28 +22,28 @@ export const SwingAndClubBar: React.FC = () => {
   const inSweet = swingPower >= SWING_ZONES.chunkEnd && swingPower <= SWING_ZONES.sweetEnd;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2.5 w-[94%] max-w-xl pointer-events-none">
+    <div className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[94%] max-w-lg pointer-events-none">
       {/* Driver Flashing LOW CEILING WARNING */}
       {selectedClub === 'driver' && !driverConfiscated && (
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-extrabold tracking-widest uppercase shadow-lg shadow-rose-600/50 border border-rose-300 animate-pulse">
-          <AlertTriangle className="w-4 h-4" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold tracking-widest uppercase shadow-lg shadow-rose-600/50 border border-rose-300 animate-pulse">
+          <AlertTriangle className="w-3.5 h-3.5" />
           LOW CEILING WARNING — BACKSWING HAZARD!
         </div>
       )}
 
       {/* Hold-and-Snap Swing Power Meter + Touch/Click Swing Controls */}
-      <div className="w-full bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 shadow-2xl pointer-events-auto">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-1.5">
+      <div className="w-full bg-slate-950/82 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2 shadow-2xl pointer-events-auto">
+        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
           <span className="text-amber-300">Chunk</span>
           <span className="text-emerald-300">Green Sweet Spot</span>
           <span className="inline-flex items-center gap-1 text-rose-400 font-extrabold">
-            <Skull className="w-3.5 h-3.5" />
+            <Skull className="w-3 h-3" />
             SKULL ZONE (140%)
           </span>
         </div>
 
         {/* Zone Track */}
-        <div className="relative h-5 w-full rounded-full overflow-hidden bg-slate-900 border border-white/20 flex">
+        <div className="relative h-4 w-full rounded-full overflow-hidden bg-slate-900 border border-white/20 flex">
           <div
             className="h-full bg-amber-500/35 border-r border-white/25"
             style={{ width: `${SWING_ZONES.chunkEnd * 100}%` }}
@@ -77,14 +77,14 @@ export const SwingAndClubBar: React.FC = () => {
           )}
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-300">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-300">
           <div className="truncate">
             {ballMoving ? (
               <span className="text-sky-300 font-semibold">Ball in motion...</span>
             ) : isCharging ? (
               inSkull ? (
                 <span className="text-rose-400 font-extrabold animate-pulse">
-                  SKULL ZONE! RELEASE FOR 140% LINE-DRIVE ROCKET!
+                  SKULL ZONE! RELEASE FOR 140% ROCKET!
                 </span>
               ) : inSweet ? (
                 <span className="text-emerald-300 font-bold">SWEET SPOT! Release now!</span>
@@ -112,7 +112,7 @@ export const SwingAndClubBar: React.FC = () => {
               disabled={ballMoving}
               onClick={() => adjustAim(0.12)}
               aria-label="Aim Left"
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
+              className="p-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -130,7 +130,7 @@ export const SwingAndClubBar: React.FC = () => {
               onPointerLeave={() => {
                 if (isCharging) releaseUiSwingCharge();
               }}
-              className={`px-3 py-1 rounded-lg font-display font-bold text-xs tracking-wide transition touch-none cursor-pointer disabled:opacity-40 ${
+              className={`px-2.5 py-0.5 rounded-md font-display font-bold text-[11px] tracking-wide transition touch-none cursor-pointer disabled:opacity-40 ${
                 isCharging
                   ? inSkull
                     ? 'bg-rose-500 text-white'
@@ -140,14 +140,14 @@ export const SwingAndClubBar: React.FC = () => {
                   : 'bg-emerald-500/90 hover:bg-emerald-400 text-slate-950'
               }`}
             >
-              {isCharging ? 'RELEASE!' : 'HOLD SWING'}
+              {isCharging ? 'RELEASE!' : 'SWING'}
             </button>
             <button
               type="button"
               disabled={ballMoving}
               onClick={() => adjustAim(-0.12)}
               aria-label="Aim Right"
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
+              className="p-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white transition cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -155,8 +155,8 @@ export const SwingAndClubBar: React.FC = () => {
         </div>
       </div>
 
-      {/* 4-Club Bag Selector */}
-      <div className="grid grid-cols-4 gap-2 w-full pointer-events-auto">
+      {/* Compact 4-Club Bag Selector */}
+      <div className="grid grid-cols-4 gap-1.5 w-full pointer-events-auto">
         {CLUB_ORDER.map((id) => {
           const club = CLUBS[id];
           const isSelected = selectedClub === id;
@@ -166,31 +166,33 @@ export const SwingAndClubBar: React.FC = () => {
               key={id}
               onClick={() => selectClub(id)}
               disabled={locked}
-              className={`relative rounded-xl px-2.5 py-2 text-left border transition cursor-pointer ${
+              className={`relative rounded-xl px-2.5 py-1.5 text-left border transition cursor-pointer ${
                 locked
                   ? 'bg-slate-900/60 border-rose-500/30 opacity-60 cursor-not-allowed'
                   : isSelected
-                  ? 'bg-slate-900/95 border-white shadow-[0_0_20px_rgba(255,255,255,0.2)] -translate-y-0.5'
+                  ? 'bg-slate-900/95 border-white shadow-[0_0_16px_rgba(255,255,255,0.22)] -translate-y-0.5'
                   : 'bg-slate-950/75 border-white/15 hover:bg-slate-900/90'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white/10 font-mono text-[11px] font-bold text-white">
-                  {club.key}
-                </span>
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-white/10 font-mono text-[10px] font-bold text-white shrink-0">
+                    {club.key}
+                  </span>
+                  <span className="font-display font-bold text-xs text-white truncate">
+                    {club.name}
+                  </span>
+                </div>
                 {locked ? (
-                  <Lock className="w-3.5 h-3.5 text-rose-400" />
+                  <Lock className="w-3 h-3 text-rose-400 shrink-0" />
                 ) : (
                   <span
-                    className="w-2.5 h-2.5 rounded-full"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: club.color }}
                   />
                 )}
               </div>
-              <div className="font-display font-bold text-sm text-white mt-1 leading-tight">
-                {club.name}
-              </div>
-              <div className="text-[10px] text-slate-300 truncate">
+              <div className="text-[9px] text-slate-300 truncate mt-0.5 pl-5">
                 {locked ? 'CONFISCATED' : `${club.loftDeg}° loft`}
               </div>
             </button>
