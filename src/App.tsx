@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { GameScene } from './game/GameScene';
 import { useControls } from './game/useControls';
+import { useGameStore } from './game/useGameStore';
 import { useSessionStore } from './game/useSessionStore';
 import { TitleOverlay } from './components/hud/TitleOverlay';
 import { GameHUD } from './components/hud/GameHUD';
@@ -27,6 +28,13 @@ export function App() {
 
   useEffect(() => {
     useSessionStore.getState().initSession().catch(() => {});
+    const holeParam = new URLSearchParams(window.location.search).get('hole');
+    if (holeParam) {
+      const parsed = Number(holeParam);
+      if (parsed >= 1 && parsed <= 3 && Number.isInteger(parsed)) {
+        useGameStore.getState().startHole(parsed - 1);
+      }
+    }
   }, []);
 
   return (

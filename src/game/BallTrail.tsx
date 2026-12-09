@@ -2,12 +2,13 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
+import { liveBallPos } from './liveBall';
 
 const TRAIL_COUNT = 18;
 
 /**
  * Lightweight zero-allocation InstancedMesh trail behind the golf ball.
- * Turns fiery red-orange on Red Skull Zone rockets and bright gold during Kill-Cam!
+ * Reads liveBallPos directly at 60 FPS without causing Zustand/React re-renders.
  */
 export const BallTrail: React.FC = () => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -25,7 +26,6 @@ export const BallTrail: React.FC = () => {
     const state = useGameStore.getState();
 
     if (state.phase !== 'playing' || !state.ballMoving) {
-      // Hide trail cleanly when resting
       for (let i = 0; i < TRAIL_COUNT; i++) {
         historyRef.current[i].set(0, -100, 0);
         dummy.position.set(0, -100, 0);
@@ -41,9 +41,8 @@ export const BallTrail: React.FC = () => {
     sampleTimerRef.current += dt;
     if (sampleTimerRef.current >= 0.018) {
       sampleTimerRef.current = 0;
-      const [bx, by, bz] = state.ballPosition;
       headRef.current = (headRef.current + 1) % TRAIL_COUNT;
-      historyRef.current[headRef.current].set(bx, by, bz);
+      historyRef.current[headRef.current].copy(liveBallPos);
     }
 
     const mat = mesh.material as THREE.MeshBasicMaterial;
@@ -63,7 +62,8 @@ export const BallTrail: React.FC = () => {
       const pos = historyRef.current[idx];
       const frac = 1 - i / TRAIL_COUNT;
       dummy.position.copy(pos);
-      const radiusScale = pos.y < -50 ? 0.0001 : Math.max(0.08, frac * (state.lastShotQuality === 'skull' ? 1.25 : 0.9));
+      const radiusScale =
+        pos.y < -50 ? 0.0001 : Math.max(0.08, frac * (state.lastShotQuality === 'skull' ? 1.25 : 0.9));
       dummy.scale.setScalar(radiusScale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);

@@ -81,7 +81,7 @@ export const GameHUD: React.FC = () => {
       <div className="fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-4 pointer-events-none">
         {/* Top-Left Column: Hole / Par / Strokes + Optional Multiplayer Standings */}
         <div className="flex flex-col gap-2.5 pointer-events-auto">
-          <div className="bg-slate-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 shadow-xl min-w-[220px]">
+          <div className="bg-slate-950/90 border border-white/15 rounded-2xl px-4 py-3 shadow-xl min-w-[220px]">
             <div className="flex items-center justify-between gap-2 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
               <span className="inline-flex items-center gap-1.5">
                 <Flag className="w-3.5 h-3.5" />
@@ -154,7 +154,7 @@ export const GameHUD: React.FC = () => {
 
           {/* Live Multiplayer Foursome Standings */}
           {inMultiplayer && roomCode && (
-            <div className="bg-slate-950/75 backdrop-blur-md border border-violet-400/35 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-[240px]">
+            <div className="bg-slate-950/90 border border-violet-400/35 rounded-2xl px-3.5 py-2.5 shadow-xl max-w-[240px]">
               <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-violet-300 mb-1.5">
                 <span className="inline-flex items-center gap-1">
                   <Users className="w-3 h-3" />
@@ -211,7 +211,7 @@ export const GameHUD: React.FC = () => {
         {/* Top-Right: Live Repair Bill & Mom Noise Radar */}
         <div className="pointer-events-auto flex flex-col items-end gap-2.5">
           {/* Repair Bill Card */}
-          <div className="bg-slate-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-2.5 shadow-xl min-w-[230px]">
+          <div className="bg-slate-950/90 border border-white/15 rounded-2xl px-4 py-2.5 shadow-xl min-w-[230px]">
             <div className="flex items-center justify-between gap-4">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
                 <Receipt className="w-3.5 h-3.5 text-rose-400" />
@@ -238,7 +238,7 @@ export const GameHUD: React.FC = () => {
           </div>
 
           {/* Mom Noise Meter */}
-          <div className="bg-slate-950/75 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-2.5 shadow-xl min-w-[230px]">
+          <div className="bg-slate-950/90 border border-white/15 rounded-2xl px-4 py-2.5 shadow-xl min-w-[230px]">
             <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider mb-1.5">
               <span className="inline-flex items-center gap-1.5 text-slate-200">
                 <Ear className={`w-3.5 h-3.5 ${noise >= 70 ? 'text-rose-400 animate-bounce' : 'text-amber-300'}`} />
@@ -273,7 +273,7 @@ export const GameHUD: React.FC = () => {
       {/* Mom Downstairs Warning Subtitle */}
       {momSubtitle && (
         <div className="fixed top-28 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-lg w-[92%] text-center">
-          <div className="inline-block px-5 py-2.5 rounded-2xl bg-slate-950/85 border-2 border-amber-400/70 text-amber-100 font-bold text-sm sm:text-base shadow-2xl backdrop-blur-md">
+          <div className="inline-block px-5 py-2.5 rounded-2xl bg-slate-950/92 border-2 border-amber-400/70 text-amber-100 font-bold text-sm sm:text-base shadow-2xl">
             {momSubtitle}
           </div>
         </div>

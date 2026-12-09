@@ -14,6 +14,7 @@ import { CLUBS, HOLES, NOISE_VALUES } from './constants';
 import { predictHighValueImpact } from './ballistic';
 import { soundEngine } from '../audio/soundEngine';
 import { getGolfBallBumpTexture } from './textures';
+import { liveBallPos } from './liveBall';
 import { SurfaceType } from './types';
 
 export const BALL_RADIUS = 0.065;
@@ -26,6 +27,7 @@ export const GolfBall: React.FC = () => {
   const currentSurfaceRef = useRef<SurfaceType>('carpet');
   const lastDrywallDentAtRef = useRef(0);
   const lastNoiseBumpAtRef = useRef(0);
+  const lastMpPublishAtRef = useRef(0);
   const shotLaunchedAtRef = useRef(0);
 
   const holeIndex = useGameStore((s) => s.holeIndex);
@@ -41,11 +43,13 @@ export const GolfBall: React.FC = () => {
 
   const hole = HOLES[holeIndex];
 
-  // Teleport ball to tee on hole load/reset
+  // Teleport ball to tee and reset default floor surface on hole load/reset
   useEffect(() => {
+    currentSurfaceRef.current = hole.defaultSurface;
     const rb = rbRef.current;
-    if (!rb) return;
     const [tx, ty, tz] = hole.teePosition;
+    liveBallPos.set(tx, ty, tz);
+    if (!rb) return;
     rb.setTranslation({ x: tx, y: ty, z: tz }, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
     rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -58,14 +62,17 @@ export const GolfBall: React.FC = () => {
   // Teleport ball to last safe lie on [R] reset or water hazard
   useEffect(() => {
     if (resetBallNonce === 0) return;
+    currentSurfaceRef.current = hole.defaultSurface;
     const rb = rbRef.current;
     if (!rb) return;
     const [sx, sy, sz] = useGameStore.getState().lastSafePosition;
+    liveBallPos.set(sx, sy + 0.05, sz);
     rb.setTranslation({ x: sx, y: sy + 0.05, z: sz }, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
     rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
     settleTimerRef.current = 0;
     useGameStore.getState().setBallPosition([sx, sy + 0.05, sz]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetBallNonce]);
 
   useFrame((_, rawDelta) => {
@@ -175,38 +182,38 @@ export const GolfBall: React.FC = () => {
       );
     }
 
-    // 2. Apply indoor surface damping when near surface
+    // 2. Apply responsive indoor surface damping when rolling near surface
     const speed = Math.hypot(vel.x, vel.y, vel.z);
     const surf = currentSurfaceRef.current;
     if (Math.abs(vel.y) < 0.45) {
       if (surf === 'carpet') {
-        rb.setLinearDamping(2.65);
-        rb.setAngularDamping(3.1);
+        rb.setLinearDamping(1.05);
+        rb.setAngularDamping(1.15);
       } else if (surf === 'bed' || surf === 'couch') {
-        rb.setLinearDamping(4.6);
-        rb.setAngularDamping(4.8);
+        rb.setLinearDamping(2.35);
+        rb.setAngularDamping(2.5);
       } else if (surf === 'hardwood' || surf === 'tile') {
-        rb.setLinearDamping(0.26);
-        rb.setAngularDamping(0.32);
+        rb.setLinearDamping(0.2);
+        rb.setAngularDamping(0.24);
       } else {
-        rb.setLinearDamping(0.65);
-        rb.setAngularDamping(0.75);
+        rb.setLinearDamping(0.45);
+        rb.setAngularDamping(0.55);
       }
     } else {
       // In-flight air drag
-      rb.setLinearDamping(0.08);
-      rb.setAngularDamping(0.15);
+      rb.setLinearDamping(0.06);
+      rb.setAngularDamping(0.12);
     }
 
-    // 3. Publish ball position to store cleanly (avoid spamming every pixel if idle)
-    const prev = state.ballPosition;
-    if (
-      Math.abs(prev[0] - pos.x) > 0.004 ||
-      Math.abs(prev[1] - pos.y) > 0.004 ||
-      Math.abs(prev[2] - pos.z) > 0.004
-    ) {
-      state.setBallPosition([pos.x, pos.y, pos.z]);
-      multiplayerBridge.onLocalBallState?.();
+    // 3. Update zero-overhead liveBallPos ref at 60 FPS; only touch Zustand store for MP throttled sync
+    liveBallPos.set(pos.x, pos.y, pos.z);
+    if (useSessionStore.getState().inMultiplayer) {
+      const now = performance.now();
+      if (now - lastMpPublishAtRef.current > 110) {
+        lastMpPublishAtRef.current = now;
+        state.setBallPosition([pos.x, pos.y, pos.z]);
+        multiplayerBridge.onLocalBallState?.();
+      }
     }
 
     // 4. Out-of-bounds safeguard
@@ -233,17 +240,19 @@ export const GolfBall: React.FC = () => {
       return;
     }
 
-    // 6. Settle detection so player can take next shot cleanly
+    // 6. Snappy settle detection (plus safety timeout so ball never hangs in motion)
     if (state.ballMoving) {
       const sinceShot = performance.now() - shotLaunchedAtRef.current;
-      if (sinceShot > 450 && speed < 0.13) {
+      if ((sinceShot > 380 && speed < 0.16) || (sinceShot > 7500 && speed < 0.45)) {
         settleTimerRef.current += dt;
-        if (settleTimerRef.current > 0.32) {
+        if (settleTimerRef.current > 0.22) {
           rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
           rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+          liveBallPos.set(pos.x, pos.y, pos.z);
           state.setBallPosition([pos.x, pos.y, pos.z]);
           state.setLastSafePosition([pos.x, pos.y, pos.z]);
           state.setBallMoving(false);
+          multiplayerBridge.onLocalBallState?.();
           settleTimerRef.current = 0;
         }
       } else {
@@ -324,6 +333,24 @@ export const GolfBall: React.FC = () => {
         state.addNoise(10);
         state.addPopup('ROOMBA NUDGED THE BALL!', 'amber');
         rb.applyImpulse({ x: (Math.random() - 0.5) * 1.2, y: 0.2, z: (Math.random() - 0.5) * 1.2 }, true);
+        if (!state.ballMoving) {
+          shotLaunchedAtRef.current = performance.now();
+          state.setBallMoving(true);
+        }
+      }
+      return;
+    }
+
+    if (otherData.kind === 'rc_car') {
+      if (rb) {
+        soundEngine.playTrampolineBoing();
+        state.addNoise(8);
+        state.addPopup('RC MONSTER TRUCK SMACK!', 'amber');
+        rb.applyImpulse({ x: (Math.random() - 0.5) * 2.2, y: 0.65, z: -1.4 }, true);
+        if (!state.ballMoving) {
+          shotLaunchedAtRef.current = performance.now();
+          state.setBallMoving(true);
+        }
       }
       return;
     }

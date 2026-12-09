@@ -17,7 +17,7 @@ export const PanicOverlay: React.FC = () => {
       {/* 100% Noise: Pulsing Crimson Vignette + 8s Countdown + [F] Act Natural */}
       {panicActive && (
         <div className="fixed inset-0 z-25 pointer-events-none panic-vignette flex flex-col items-center justify-start pt-20 sm:pt-24">
-          <div className="pointer-events-auto bg-rose-950/90 border-2 border-rose-400 rounded-2xl px-6 py-4 shadow-[0_0_50px_rgba(239,68,68,0.65)] backdrop-blur-md flex flex-col items-center text-center max-w-md mx-4">
+          <div className="pointer-events-auto bg-rose-950/95 border-2 border-rose-400 rounded-2xl px-6 py-4 shadow-[0_0_50px_rgba(239,68,68,0.65)] flex flex-col items-center text-center max-w-md mx-4">
             <div className="flex items-center gap-2 text-rose-300 text-xs font-extrabold tracking-[0.2em] uppercase">
               <Footprints className="w-4 h-4 animate-bounce" />
               FOOTSTEPS APPROACHING · DOOR RATTLING!
@@ -44,7 +44,7 @@ export const PanicOverlay: React.FC = () => {
 
       {/* Acting Natural Cinematic Freeze Banner */}
       {actNaturalBanner && (
-        <div className="fixed inset-0 z-30 pointer-events-none bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-30 pointer-events-none bg-slate-950/55 flex items-center justify-center p-4">
           <div className="bg-slate-900/95 border-2 border-amber-400 rounded-3xl px-8 py-6 text-center max-w-md shadow-2xl">
             <div className="w-14 h-14 mx-auto rounded-full bg-amber-400/20 border border-amber-300 flex items-center justify-center mb-3">
               <Eye className="w-8 h-8 text-amber-300" />
@@ -62,7 +62,7 @@ export const PanicOverlay: React.FC = () => {
 
       {/* Caught / Grounded Stamp Banner */}
       {groundedBanner && (
-        <div className="fixed inset-0 z-30 pointer-events-none bg-rose-950/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-30 pointer-events-none bg-rose-950/65 flex items-center justify-center p-4">
           <div className="bg-rose-950 border-4 border-rose-400 rounded-3xl px-8 py-6 text-center max-w-md shadow-[0_0_60px_rgba(225,29,72,0.8)] -rotate-1">
             <ShieldAlert className="w-12 h-12 text-rose-400 mx-auto mb-2" />
             <div className="font-display text-4xl font-bold text-white tracking-wide">GROUNDED!</div>

@@ -82,6 +82,7 @@ export interface HoleMeta {
   name: string;
   subtitle: string;
   par: number;
+  defaultSurface: SurfaceType;
   teePosition: [number, number, number];
   defaultAimYaw: number;
   cupPosition: [number, number, number];

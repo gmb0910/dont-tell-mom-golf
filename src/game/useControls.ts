@@ -13,7 +13,6 @@ function isUiBlockingControls(): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
 }
 
-// Shared UI hold state so HUD buttons can drive smooth continuous aim & direct power bar dragging
 let uiAimDir: -1 | 0 | 1 = 0;
 let manualBarOverride = false;
 
@@ -80,30 +79,31 @@ export function releaseUiSwingCharge() {
 }
 
 /**
- * Ergonomic, zero-drift golf controls:
- * - Aim smoothly via Right-Click Drag, Scroll Wheel, A/D or Left/Right Arrows (ramps from fine to normal; Shift = micro-aim), or HUD < / > buttons
- * - Press [C] to snap aim straight toward the Cup
- * - Hold Left-Click (on canvas), Space, or the SWING button for a smooth ping-pong Hold-and-Snap sweep (or click/drag directly on the Power Bar!)
- * - Press Esc or Right-Click while charging to cancel the shot cleanly
- * - Q/E orbits camera around the room; Tab toggles Top-Down Room Peek
- * - Keys 1-4 select clubs; F triggers Act Natural; R resets ball to last safe lie
+ * Effortless Trackpad, Mouse, & Keyboard Controls:
+ * - Left-Click + Drag on the 3D canvas = Smooth Aiming (ZERO accidental shots!)
+ * - Right-Click + Drag (or Q/E) = Orbit Camera around the room
+ * - Mouse Scroll Wheel = Fine 2° aim nudges
+ * - A/D or Left/Right Arrows (hold Shift = micro-aim), [C] = Face Cup, [Tab] = Top-Down Peek
+ * - Shoot via Hold [Space], Hold [SWING] button, or Click & Drag directly on the Power Bar!
+ * - [Esc] or Right-Click while charging cancels cleanly
  */
 export function useControls() {
   const keysRef = useRef<Set<string>>(new Set());
+  const leftDraggingRef = useRef(false);
   const rightDraggingRef = useRef(false);
   const lastMouseRef = useRef<{ x: number; y: number } | null>(null);
   const chargeDirRef = useRef<1 | -1>(1);
-  const chargingSourceRef = useRef<'mouse' | 'space' | null>(null);
+  const chargingSpaceRef = useRef(false);
   const aimHoldSecondsRef = useRef(0);
 
   useEffect(() => {
-    const startCharge = (source: 'mouse' | 'space') => {
+    const startSpaceCharge = () => {
       if (isUiBlockingControls()) return;
       const state = useGameStore.getState();
       if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
-      if (chargingSourceRef.current) return;
+      if (chargingSpaceRef.current) return;
       soundEngine.unlock();
-      chargingSourceRef.current = source;
+      chargingSpaceRef.current = true;
       chargeDirRef.current = 1;
       manualBarOverride = false;
       state.setTopDownPeek(false);
@@ -111,9 +111,9 @@ export function useControls() {
       state.setSwingPower(0.04);
     };
 
-    const releaseCharge = (source: 'mouse' | 'space') => {
-      if (chargingSourceRef.current !== source) return;
-      chargingSourceRef.current = null;
+    const releaseSpaceCharge = () => {
+      if (!chargingSpaceRef.current) return;
+      chargingSpaceRef.current = false;
       releaseUiSwingCharge();
     };
 
@@ -127,7 +127,7 @@ export function useControls() {
 
       if (code === 'Escape' && state.isCharging) {
         e.preventDefault();
-        chargingSourceRef.current = null;
+        chargingSpaceRef.current = false;
         cancelSwingCharge();
         return;
       }
@@ -152,7 +152,7 @@ export function useControls() {
       } else if (code === 'Space') {
         e.preventDefault();
         if (!e.repeat) {
-          startCharge('space');
+          startSpaceCharge();
         }
       }
     };
@@ -160,7 +160,7 @@ export function useControls() {
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current.delete(e.code);
       if (e.code === 'Space') {
-        releaseCharge('space');
+        releaseSpaceCharge();
       } else if (e.code === 'Tab') {
         useGameStore.getState().setTopDownPeek(false);
       }
@@ -175,16 +175,17 @@ export function useControls() {
       if (state.phase !== 'playing') return;
 
       if (e.button === 2) {
-        // Right-click while charging cleanly cancels the shot!
         if (state.isCharging) {
-          chargingSourceRef.current = null;
+          chargingSpaceRef.current = false;
           cancelSwingCharge();
           return;
         }
         rightDraggingRef.current = true;
         lastMouseRef.current = { x: e.clientX, y: e.clientY };
       } else if (e.button === 0) {
-        startCharge('mouse');
+        // Left-Click + Drag on canvas = Smooth Trackpad/Mouse Aiming (zero accidental shots!)
+        leftDraggingRef.current = true;
+        lastMouseRef.current = { x: e.clientX, y: e.clientY };
       }
     };
 
@@ -192,7 +193,7 @@ export function useControls() {
       if (e.button === 2) {
         rightDraggingRef.current = false;
       } else if (e.button === 0) {
-        releaseCharge('mouse');
+        leftDraggingRef.current = false;
       }
     };
 
@@ -210,13 +211,17 @@ export function useControls() {
 
       if (Math.abs(dx) > 120 || Math.abs(dy) > 120) return;
 
-      // Deliberate Right-Click Drag: rotates AIM smoothly when ball is resting (or orbits room if ball is moving / Shift held)
-      if (rightDraggingRef.current) {
-        if (!state.ballMoving && !state.isCharging && !state.actNaturalBanner && !e.shiftKey) {
-          state.adjustAim(-dx * 0.0042);
-          state.adjustOrbit(0, dy * 0.0032);
+      if (rightDraggingRef.current && !state.panicActive) {
+        state.adjustOrbit(-dx * 0.0055, dy * 0.0038);
+        return;
+      }
+
+      if (leftDraggingRef.current) {
+        if (!state.ballMoving && !state.isCharging && !state.actNaturalBanner) {
+          state.adjustAim(-dx * 0.0046);
+          state.adjustOrbit(0, dy * 0.0028);
         } else if (!state.panicActive) {
-          state.adjustOrbit(-dx * 0.0055, dy * 0.0038);
+          state.adjustOrbit(-dx * 0.005, dy * 0.0034);
         }
       }
     };
@@ -230,17 +235,17 @@ export function useControls() {
         return;
       }
       e.preventDefault();
-      // Fine scroll-wheel aiming: crisp 2.2 deg nudges per detent
       const dir = Math.sign(e.deltaY);
-      state.adjustAim(-dir * 0.038);
+      state.adjustAim(-dir * 0.036);
     };
 
     const onBlur = () => {
       keysRef.current.clear();
+      leftDraggingRef.current = false;
       rightDraggingRef.current = false;
       uiAimDir = 0;
       manualBarOverride = false;
-      chargingSourceRef.current = null;
+      chargingSpaceRef.current = false;
       useGameStore.getState().setCharging(false);
     };
 
@@ -252,7 +257,6 @@ export function useControls() {
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('blur', onBlur);
 
-    // Continuous 60fps loop for precision aiming, Q/E orbit, and smooth ping-pong Hold-and-Snap power
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -264,7 +268,6 @@ export function useControls() {
       const keys = keysRef.current;
 
       if (state.phase === 'playing') {
-        // Precision aiming (A/D, Left/Right Arrows, or continuous HUD < / > hold)
         if (!state.ballMoving && !state.actNaturalBanner) {
           const leftHeld = keys.has('KeyA') || keys.has('ArrowLeft') || uiAimDir === 1;
           const rightHeld = keys.has('KeyD') || keys.has('ArrowRight') || uiAimDir === -1;
@@ -272,10 +275,9 @@ export function useControls() {
 
           if (leftHeld || rightHeld) {
             aimHoldSecondsRef.current = Math.min(1, aimHoldSecondsRef.current + dt);
-            // Starts ultra-fine (0.42 rad/s) for surgical cup alignment, ramps smoothly to 1.15 rad/s when held
             const speed = fineMode
               ? 0.28
-              : 0.42 + Math.min(1, aimHoldSecondsRef.current / 0.42) * 0.73;
+              : 0.44 + Math.min(1, aimHoldSecondsRef.current / 0.4) * 0.78;
             const sign = (leftHeld ? 1 : 0) - (rightHeld ? 1 : 0);
             if (sign !== 0) {
               state.adjustAim(sign * dt * speed);
@@ -285,7 +287,6 @@ export function useControls() {
           }
         }
 
-        // Q/E camera orbit around the room (only when not in panic mode)
         if (!state.panicActive) {
           if (keys.has('KeyQ')) {
             state.adjustOrbit(dt * 1.45, 0);
@@ -295,9 +296,8 @@ export function useControls() {
           }
         }
 
-        // Smooth rhythmic ping-pong Hold-and-Snap swing sweep (0.52/s; bounces cleanly back through Green!)
         if (state.isCharging && !manualBarOverride) {
-          let next = state.swingPower + dt * 0.52 * chargeDirRef.current;
+          let next = state.swingPower + dt * 0.55 * chargeDirRef.current;
           if (next >= 1) {
             next = 1;
             chargeDirRef.current = -1;

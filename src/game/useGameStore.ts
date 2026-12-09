@@ -77,6 +77,7 @@ interface GameState {
 
   // Actions
   startGame: () => void;
+  startHole: (holeIndex: number) => void;
   restartRound: () => void;
   selectClub: (club: ClubId) => void;
   adjustAim: (deltaYaw: number) => void;
@@ -130,6 +131,8 @@ interface GameState {
 }
 
 let uidCounter = 1;
+let noiseDecayAccum = 0;
+let panicTickAccum = 0;
 const nextUid = (prefix: string) => `${prefix}-${uidCounter++}`;
 
 const initialHole = HOLES[0];
@@ -190,11 +193,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   muted: false,
 
   startGame: () => {
+    get().startHole(0);
+  },
+
+  startHole: (holeIndex) => {
     soundEngine.unlock();
-    const hole = HOLES[0];
+    const clampedIdx = Math.max(0, Math.min(HOLES.length - 1, Math.floor(holeIndex)));
+    const hole = HOLES[clampedIdx];
     set({
       phase: 'playing',
-      holeIndex: 0,
+      holeIndex: clampedIdx,
       strokes: 0,
       holeRecords: [],
       selectedClub: 'iron',
@@ -229,6 +237,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       damages: [],
       popups: [],
       scuffMarks: [],
+      targets: {},
       brokenIds: {},
       holeResetNonce: get().holeResetNonce + 1,
     });
@@ -377,23 +386,37 @@ export const useGameStore = create<GameState>((set, get) => ({
   decayNoise: (dt) => {
     const state = get();
     if (state.phase !== 'playing' || state.ballMoving || state.isCharging || state.panicActive) {
+      noiseDecayAccum = 0;
       return;
     }
     if (state.noise <= 0) return;
-    const nextNoise = Math.max(0, state.noise - dt * 2.5);
+    noiseDecayAccum += dt;
+    if (noiseDecayAccum < 0.1) return;
+    const stepDt = noiseDecayAccum;
+    noiseDecayAccum = 0;
+
+    const nextNoise = Math.max(0, state.noise - stepDt * 2.5);
     const momWarningLevel =
       nextNoise < NOISE_THRESHOLDS.warn1 - 5
         ? 0
         : nextNoise < NOISE_THRESHOLDS.warn2 - 5
-        ? Math.min(state.momWarningLevel, 1) as 0 | 1 | 2
+        ? (Math.min(state.momWarningLevel, 1) as 0 | 1 | 2)
         : state.momWarningLevel;
     set({ noise: nextNoise, momWarningLevel });
   },
 
   tickPanic: (dt) => {
     const state = get();
-    if (!state.panicActive || state.phase !== 'playing') return;
-    const nextTime = Math.max(0, state.panicTimeLeft - dt);
+    if (!state.panicActive || state.phase !== 'playing') {
+      panicTickAccum = 0;
+      return;
+    }
+    panicTickAccum += dt;
+    if (panicTickAccum < 0.1 && state.panicTimeLeft > 0.2) return;
+    const stepDt = panicTickAccum;
+    panicTickAccum = 0;
+
+    const nextTime = Math.max(0, state.panicTimeLeft - stepDt);
 
     if (nextTime <= 0) {
       // CAUGHT! GROUNDED! +5 stroke penalty, noise resets, Driver confiscated!

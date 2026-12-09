@@ -22,9 +22,16 @@ type TextureCache = Partial<{
   subwayTile: THREE.CanvasTexture;
   hallwayRug: THREE.CanvasTexture;
   woodRoughness: THREE.CanvasTexture;
+  carpetBump: THREE.CanvasTexture;
+  persianRug: THREE.CanvasTexture;
+  marble: THREE.CanvasTexture;
 }>;
 
 const cache: TextureCache = {};
+const hardwoodCache = new Map<string, THREE.CanvasTexture>();
+const woodBumpCache = new Map<string, THREE.CanvasTexture>();
+const wainscotCache = new Map<string, THREE.CanvasTexture>();
+const fabricWeaveCache = new Map<string, THREE.CanvasTexture>();
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -55,56 +62,85 @@ function finishTexture(
 export function getCarpetTexture(): THREE.CanvasTexture {
   if (cache.carpet) return cache.carpet;
   const [c, ctx] = makeCanvas(256, 256);
-  ctx.fillStyle = '#e7d2b5';
+  ctx.fillStyle = '#e6d6c0';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Soft plush shag fiber tufts
-  for (let i = 0; i < 4800; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const shade = Math.random();
-    ctx.fillStyle =
-      shade < 0.33
-        ? 'rgba(210, 182, 146, 0.55)'
-        : shade < 0.66
-        ? 'rgba(248, 236, 218, 0.5)'
-        : 'rgba(190, 160, 124, 0.42)';
-    ctx.fillRect(x, y, 2.5, 4.5);
+  // Subtle berber grid weave undercoat
+  ctx.fillStyle = 'rgba(182, 152, 118, 0.14)';
+  for (let y = 0; y < 256; y += 6) {
+    ctx.fillRect(0, y, 256, 2);
   }
-  cache.carpet = finishTexture(c, 7, 8);
+  for (let x = 0; x < 256; x += 6) {
+    ctx.fillRect(x, 0, 2, 256);
+  }
+
+  // Deterministic multi-tone warm oatmeal plush tufts
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 5600; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const shade = rand();
+    ctx.fillStyle =
+      shade < 0.32
+        ? 'rgba(196, 166, 130, 0.52)'
+        : shade < 0.68
+        ? 'rgba(247, 238, 224, 0.55)'
+        : 'rgba(170, 140, 106, 0.42)';
+    ctx.fillRect(x, y, 2.2, 4.2);
+  }
+  cache.carpet = finishTexture(c, 6, 7);
   return cache.carpet;
 }
 
 export function getHardwoodTexture(repeatX = 5, repeatY = 6): THREE.CanvasTexture {
+  const key = `${repeatX}:${repeatY}`;
+  const existing = hardwoodCache.get(key);
+  if (existing) return existing;
+
   const [c, ctx] = makeCanvas(512, 512);
-  ctx.fillStyle = '#ba7c46';
+  ctx.fillStyle = '#bd8249';
   ctx.fillRect(0, 0, 512, 512);
 
   const plankRows = 8;
   const rowH = 512 / plankRows;
-  const tones = ['#c8894e', '#b8763e', '#d1955a', '#ad6c35', '#c38348'];
+  const tones = ['#cb9054', '#b97b42', '#d39a5f', '#b2723b', '#c6884d', '#be8147'];
 
   for (let r = 0; r < plankRows; r++) {
     const y = r * rowH;
-    const offset = (r % 2) * 140 + (r * 53) % 120;
+    const offset = (r % 2) * 144 + ((r * 67) % 112);
     for (let seg = -1; seg <= 2; seg++) {
       const x = seg * 256 + offset;
-      ctx.fillStyle = tones[(r * 3 + seg + 5) % tones.length];
+      ctx.fillStyle = tones[(r * 3 + seg + 6) % tones.length];
       ctx.fillRect(x, y, 256, rowH);
 
-      // Subtle wood grain streaks
-      for (let g = 0; g < 16; g++) {
-        ctx.fillStyle = g % 2 === 0 ? 'rgba(92, 46, 14, 0.08)' : 'rgba(255, 226, 186, 0.07)';
-        ctx.fillRect(x, y + (g / 16) * rowH, 256, 2);
+      // Soft plank sheen gradient across plank width
+      const grad = ctx.createLinearGradient(x, y, x, y + rowH);
+      grad.addColorStop(0, 'rgba(255, 236, 204, 0.09)');
+      grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(1, 'rgba(78, 38, 12, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, 256, rowH);
+
+      // Richer oak grain lines
+      for (let g = 0; g < 18; g++) {
+        ctx.fillStyle = g % 3 === 0 ? 'rgba(88, 44, 14, 0.1)' : 'rgba(255, 224, 182, 0.07)';
+        const gy = y + (g / 18) * rowH + Math.sin(g + seg) * 1.4;
+        ctx.fillRect(x, gy, 256, 1.6);
       }
 
-      // Plank seams
-      ctx.strokeStyle = 'rgba(72, 36, 12, 0.42)';
+      // Micro bevel seam
+      ctx.strokeStyle = 'rgba(64, 31, 10, 0.5)';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, 256, rowH);
     }
   }
-  return finishTexture(c, repeatX, repeatY);
+  const tex = finishTexture(c, repeatX, repeatY);
+  hardwoodCache.set(key, tex);
+  return tex;
 }
 
 export function getKitchenTileTexture(): THREE.CanvasTexture {
@@ -532,8 +568,13 @@ export function getHallwayRugTexture(): THREE.CanvasTexture {
 
 const boardGameCache = new Map<string, THREE.CanvasTexture>();
 
-export function getBoardGameTexture(title: string, bg: string, accent: string): THREE.CanvasTexture {
-  const key = `${title}-${bg}-${accent}`;
+export function getBoardGameTexture(
+  title: string,
+  bg: string,
+  accent: string,
+  subtitle = 'FAMILY EDITION'
+): THREE.CanvasTexture {
+  const key = `${title}-${bg}-${accent}-${subtitle}`;
   const existing = boardGameCache.get(key);
   if (existing) return existing;
 
@@ -556,7 +597,7 @@ export function getBoardGameTexture(title: string, bg: string, accent: string): 
   ctx.fillText(title, 128, 128);
 
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText('FAMILY EDITION', 128, 212);
+  ctx.fillText(subtitle, 128, 212);
 
   const tex = finishTexture(c, 1, 1);
   boardGameCache.set(key, tex);
@@ -578,4 +619,259 @@ export function getWoodGrainRoughnessTexture(): THREE.CanvasTexture {
   cache.woodRoughness = finishTexture(c, 5, 6, false);
   return cache.woodRoughness;
 }
+
+export function getCarpetBumpTexture(): THREE.CanvasTexture {
+  if (cache.carpetBump) return cache.carpetBump;
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#787878';
+  ctx.fillRect(0, 0, 256, 256);
+
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 6200; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const lum = 85 + Math.floor(rand() * 145);
+    ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+    ctx.fillRect(x, y, 2.2, 3.8);
+  }
+  cache.carpetBump = finishTexture(c, 6, 7, false);
+  return cache.carpetBump;
+}
+
+export function getWoodBumpTexture(repeatX = 5, repeatY = 6): THREE.CanvasTexture {
+  const key = `${repeatX}:${repeatY}`;
+  const existing = woodBumpCache.get(key);
+  if (existing) return existing;
+
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#b4b4b4';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const plankRows = 8;
+  const rowH = 256 / plankRows;
+  for (let r = 0; r < plankRows; r++) {
+    const y = r * rowH;
+    const offset = (r % 2) * 72 + ((r * 33) % 56);
+    for (let seg = -1; seg <= 2; seg++) {
+      const x = seg * 128 + offset;
+      for (let g = 0; g < 12; g++) {
+        const v = g % 2 === 0 ? 155 : 196;
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y + (g / 12) * rowH, 128, 1.4);
+      }
+      ctx.strokeStyle = '#363636';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, 128, rowH);
+    }
+  }
+  const tex = finishTexture(c, repeatX, repeatY, false);
+  woodBumpCache.set(key, tex);
+  return tex;
+}
+
+export function getWainscotWallTexture(
+  upperColor: string,
+  lowerColor: string,
+  wainscotColor = '#f8fafc'
+): THREE.CanvasTexture {
+  const key = `${upperColor}:${lowerColor}:${wainscotColor}`;
+  const existing = wainscotCache.get(key);
+  if (existing) return existing;
+
+  const [c, ctx] = makeCanvas(256, 256);
+  // Smooth matte painted drywall gradient
+  const upperGrad = ctx.createLinearGradient(0, 0, 0, 158);
+  upperGrad.addColorStop(0, upperColor);
+  upperGrad.addColorStop(1, lowerColor);
+  ctx.fillStyle = upperGrad;
+  ctx.fillRect(0, 0, 256, 158);
+
+  // Subtle plaster micro-stipple
+  let seed = 9001;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 950; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(15,23,42,0.025)';
+    ctx.fillRect(rand() * 256, rand() * 154, 2, 2);
+  }
+
+  // Lower wainscoting millwork
+  ctx.fillStyle = wainscotColor;
+  ctx.fillRect(0, 158, 256, 98);
+
+  // Chair rail molding strip
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 154, 256, 5);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.fillRect(0, 159, 256, 3);
+
+  // Recessed Shaker panels
+  const panelCount = 3;
+  const gap = 14;
+  const pw = (256 - gap * (panelCount + 1)) / panelCount;
+  for (let i = 0; i < panelCount; i++) {
+    const px = gap + i * (pw + gap);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.fillRect(px, 169, pw, 62);
+    ctx.fillStyle = wainscotColor;
+    ctx.fillRect(px + 3, 172, pw - 6, 56);
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px + 3, 172, pw - 6, 56);
+  }
+
+  // Crisp baseboard lip
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(0, 238, 256, 18);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.fillRect(0, 236, 256, 2);
+
+  const tex = finishTexture(c, 3, 1);
+  wainscotCache.set(key, tex);
+  return tex;
+}
+
+export function getPersianRugTexture(): THREE.CanvasTexture {
+  if (cache.persianRug) return cache.persianRug;
+  const [c, ctx] = makeCanvas(512, 512);
+
+  // Deep heirloom crimson field
+  ctx.fillStyle = '#7f1d1d';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Fringed cream borders on top & bottom
+  ctx.fillStyle = '#f5eedc';
+  ctx.fillRect(0, 0, 512, 14);
+  ctx.fillRect(0, 498, 512, 14);
+  ctx.fillStyle = 'rgba(120, 90, 60, 0.35)';
+  for (let x = 4; x < 512; x += 8) {
+    ctx.fillRect(x, 0, 2, 14);
+    ctx.fillRect(x, 498, 2, 14);
+  }
+
+  // Navy + warm gold outer border frames
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 38;
+  ctx.strokeRect(32, 34, 448, 444);
+
+  ctx.strokeStyle = '#d4a34a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(20, 22, 472, 468);
+  ctx.strokeRect(50, 52, 412, 408);
+
+  // Geometric border repeating diamonds
+  ctx.fillStyle = '#e7c27a';
+  for (let p = 52; p <= 460; p += 28) {
+    ctx.fillRect(p - 4, 28, 8, 8);
+    ctx.fillRect(p - 4, 476, 8, 8);
+    ctx.fillRect(28, p - 4, 8, 8);
+    ctx.fillRect(476, p - 4, 8, 8);
+  }
+
+  // Corner floral spandrels
+  ctx.fillStyle = '#1e3a5f';
+  const spandrelCorners: [number, number][] = [
+    [54, 56],
+    [458, 56],
+    [54, 456],
+    [458, 456],
+  ];
+  for (const [cx, cy] of spandrelCorners) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e7c27a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Central Persian medallion
+  ctx.save();
+  ctx.translate(256, 256);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#1e3a5f';
+  ctx.fillRect(-78, -78, 156, 156);
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-78, -78, 156, 156);
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(-46, -46, 92, 92);
+  ctx.fillStyle = '#f5eedc';
+  ctx.fillRect(-20, -20, 40, 40);
+  ctx.restore();
+
+  // Woven tapestry thread grain
+  for (let y = 16; y < 496; y += 3) {
+    ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)';
+    ctx.fillRect(0, y, 512, 1.5);
+  }
+
+  cache.persianRug = finishTexture(c, 1, 1);
+  return cache.persianRug;
+}
+
+export function getMarbleTexture(): THREE.CanvasTexture {
+  if (cache.marble) return cache.marble;
+  const [c, ctx] = makeCanvas(512, 512);
+
+  // Soft Carrara white/ivory marble ground
+  const grad = ctx.createLinearGradient(0, 0, 512, 512);
+  grad.addColorStop(0, '#f8fafc');
+  grad.addColorStop(0.5, '#f1f5f9');
+  grad.addColorStop(1, '#e7ece8');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Organic grey & faint champagne veins
+  let seed = 7711;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let v = 0; v < 18; v++) {
+    ctx.beginPath();
+    let x = rand() * 512;
+    let y = rand() * 512;
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 14; s++) {
+      x += 24 + rand() * 26;
+      y += (rand() - 0.35) * 34;
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle =
+      v % 4 === 0 ? 'rgba(180, 155, 115, 0.22)' : 'rgba(100, 116, 139, 0.24)';
+    ctx.lineWidth = 1.2 + rand() * 2.8;
+    ctx.stroke();
+  }
+
+  cache.marble = finishTexture(c, 1.5, 1.5);
+  return cache.marble;
+}
+
+export function getFabricWeaveTexture(baseColor: string): THREE.CanvasTexture {
+  const existing = fabricWeaveCache.get(baseColor);
+  if (existing) return existing;
+
+  const [c, ctx] = makeCanvas(128, 128);
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, 128, 128);
+
+  // Cross-hatch linen upholstery weave
+  for (let i = 0; i < 128; i += 4) {
+    ctx.fillStyle = i % 8 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+    ctx.fillRect(0, i, 128, 2);
+    ctx.fillRect(i, 0, 2, 128);
+  }
+
+  const tex = finishTexture(c, 4, 4);
+  fabricWeaveCache.set(baseColor, tex);
+  return tex;
+}
+
 

@@ -10,7 +10,6 @@ import { BallTrail } from './BallTrail';
 import { RemotePlayers3D } from './RemotePlayers3D';
 import { TrajectoryPreview } from './TrajectoryPreview';
 import { CameraRig } from './CameraRig';
-import { SceneEnvironment } from './SceneEnvironment';
 import { Hole1Bedroom } from '../levels/Hole1Bedroom';
 import { Hole2LivingRoom } from '../levels/Hole2LivingRoom';
 import { Hole3HallwayKitchen } from '../levels/Hole3HallwayKitchen';
@@ -52,7 +51,6 @@ const PanicAudioDriver: React.FC = () => {
 
     const t = clock.getElapsedTime();
     const urgency = 1 - Math.max(0, Math.min(1, state.panicTimeLeft / 8));
-    // Footsteps accelerate from 0.56s interval down to 0.19s interval!
     const interval = 0.56 - urgency * 0.37;
 
     if (t >= nextStepAtRef.current) {
@@ -74,7 +72,6 @@ export const GameScene: React.FC = () => {
   const killCamActive = useGameStore((s) => s.killCam.active);
 
   useEffect(() => {
-    // Expose store references for inspection/testing if needed
     const w = window as unknown as {
       __DTMG_STORE?: typeof useGameStore;
       __DTMG_SESSION?: typeof useSessionStore;
@@ -88,80 +85,70 @@ export const GameScene: React.FC = () => {
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[1, 1.25]}
       gl={{
         antialias: true,
+        powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.06,
+        toneMappingExposure: 1.08,
       }}
-      camera={{ fov: 62, near: 0.1, far: 80, position: [0, 2.0, 6.2] }}
+      camera={{ fov: 62, near: 0.1, far: 70, position: [0, 2.0, 5.6] }}
       className="w-full h-full block"
       onContextMenu={(e) => e.preventDefault()}
     >
       <color attach="background" args={[bgColors[holeIndex] || '#fff7ed']} />
-      <fog attach="fog" args={[bgColors[holeIndex] || '#fff7ed', 15, 34]} />
+      <fog attach="fog" args={[bgColors[holeIndex] || '#fff7ed', 14, 30]} />
 
-      {/* Warm sunlit stylized indoor lighting (Nintendo / What the Golf? look) */}
-      <ambientLight intensity={killCamActive ? 0.35 : 0.48} color="#fff7ed" />
-      <hemisphereLight args={['#fffbeb', '#d6c3a5', 0.58]} />
+      {/* Warm sunlit stylized indoor lighting (zero PMREM/pointLight cost) */}
+      <ambientLight intensity={killCamActive ? 0.34 : 0.48} color="#fff8ee" />
+      <hemisphereLight args={['#fffcf2', '#c4a886', 0.85]} />
 
       {/* Primary sunlit key light streaming through the room window */}
       <directionalLight
-        position={[-6, 8.5, 4.5]}
-        intensity={1.5}
-        color="#fff4d6"
+        position={[-5.5, 8.5, 4.5]}
+        intensity={1.65}
+        color="#fff2d1"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.03}
         shadow-camera-near={0.5}
-        shadow-camera-far={30}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
+        shadow-camera-far={24}
+        shadow-camera-left={-6.8}
+        shadow-camera-right={6.8}
+        shadow-camera-top={6.8}
+        shadow-camera-bottom={-6.8}
       />
 
       {/* Cool sky fill from opposite corner for crisp architectural form */}
-      <directionalLight position={[6, 5, -5]} intensity={0.45} color="#dbeafe" />
+      <directionalLight position={[6, 5.5, -5]} intensity={0.62} color="#dbeafe" />
 
-      {/* Warm overhead room fixture glow */}
-      <pointLight
-        position={holeIndex === 2 ? [0, 4.7, 4.0] : [0, 2.25, 0.4]}
-        intensity={0.95}
-        distance={16}
-        decay={1.4}
-        color="#fde68a"
-      />
-      {holeIndex === 2 && (
-        <pointLight position={[1.5, 4.2, -6.8]} intensity={1.1} distance={15} decay={1.4} color="#fef3c7" />
-      )}
+      {/* Warm rim highlight for readable furniture/ball silhouettes */}
+      <directionalLight position={[0.5, 4.5, 7]} intensity={0.35} color="#fde68a" />
 
       <Suspense fallback={null}>
-        <SceneEnvironment holeIndex={holeIndex} />
-
-        {/* Baked ground ContactShadows for grounded furniture/obstacles at zero per-frame GPU cost */}
+        {/* Baked ContactShadows (frames=1 -> zero per-frame GPU cost) */}
         <ContactShadows
           key={`cs-main-${holeIndex}-${holeResetNonce}`}
           frames={1}
-          resolution={512}
-          opacity={0.42}
-          scale={22}
-          blur={2.1}
-          far={3.5}
+          resolution={256}
+          opacity={0.44}
+          scale={16}
+          blur={2.2}
+          far={3.2}
           position={[0, 0.012, 0]}
         />
         {holeIndex === 2 && (
           <ContactShadows
             key={`cs-hall-${holeIndex}-${holeResetNonce}`}
             frames={1}
-            resolution={256}
+            resolution={192}
             opacity={0.38}
-            scale={10}
+            scale={9}
             blur={2.0}
-            far={2.8}
-            position={[0, 3.012, 6.5]}
+            far={2.6}
+            position={[0, 3.012, 5.5]}
           />
         )}
 

@@ -44,13 +44,13 @@ describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
       id: 'h1-oled-tv',
       name: '65" OLED TV',
       cost: 1400,
-      center: [0.35, 1.06, -6.28],
+      center: [0.45, 1.06, -5.08],
       halfExtents: [1.22, 0.68, 0.14],
       isHighValue: true,
       broken: false,
     };
 
-    // Aim straight from tee (0.2, 0.14, 4.7) toward TV (0.35, 1.06, -6.28)
+    // Aim straight from tee (0.15, 0.14, 3.45) toward TV (0.45, 1.06, -5.08)
     const yawToTv = Math.atan2(-(tvTarget.center[0] - hole1.teePosition[0]), -(tvTarget.center[2] - hole1.teePosition[2]));
     const shot = computeShotVelocity('iron', 0.9, yawToTv, true);
     const pred = predictHighValueImpact(hole1.teePosition, shot.velocity, [tvTarget], hole1.ceilingHeight);

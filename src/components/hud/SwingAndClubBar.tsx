@@ -56,7 +56,7 @@ export const SwingAndClubBar: React.FC = () => {
       )}
 
       {/* Ergonomic Hold-and-Snap OR Direct-Drag Swing Power Bar */}
-      <div className="w-full bg-slate-950/85 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2 shadow-2xl pointer-events-auto">
+      <div className="w-full bg-slate-950/92 border border-white/15 rounded-2xl px-3.5 py-2 shadow-2xl pointer-events-auto">
         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
           <span className="text-amber-300">Chunk</span>
           <span className="text-emerald-300 flex items-center gap-1.5">
@@ -171,7 +171,7 @@ export const SwingAndClubBar: React.FC = () => {
               </span>
             ) : (
               <span>
-                <strong className="text-white">R-Drag / A·D / Scroll</strong> Aim ·{' '}
+                <strong className="text-white">Drag Screen / A·D</strong> Aim ·{' '}
                 <strong className="text-white">Drag Bar / Space</strong> Shoot
                 {!panicActive && (
                   <>
