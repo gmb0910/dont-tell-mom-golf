@@ -15,6 +15,7 @@ import { predictHighValueImpact } from './ballistic';
 import { soundEngine } from '../audio/soundEngine';
 import { getGolfBallBumpTexture } from './textures';
 import { liveBallPos } from './liveBall';
+import { emitImpactBurst } from './ImpactParticles';
 import { SurfaceType } from './types';
 
 export const BALL_RADIUS = 0.065;
@@ -29,6 +30,8 @@ export const GolfBall: React.FC = () => {
   const lastNoiseBumpAtRef = useRef(0);
   const lastMpPublishAtRef = useRef(0);
   const shotLaunchedAtRef = useRef(0);
+  const sunkThisHoleRef = useRef(false);
+  const cupTimerRef = useRef<number | null>(null);
 
   const holeIndex = useGameStore((s) => s.holeIndex);
   const phase = useGameStore((s) => s.phase);
@@ -43,9 +46,38 @@ export const GolfBall: React.FC = () => {
 
   const hole = HOLES[holeIndex];
 
+  const triggerCupCelebration = (cupPos: [number, number, number]) => {
+    if (sunkThisHoleRef.current) return;
+    sunkThisHoleRef.current = true;
+    emitImpactBurst(cupPos, 'confetti', 34);
+    soundEngine.playCupSink();
+    if (cupTimerRef.current !== null) {
+      window.clearTimeout(cupTimerRef.current);
+    }
+    cupTimerRef.current = window.setTimeout(() => {
+      cupTimerRef.current = null;
+      useGameStore.getState().sinkBallInCup();
+    }, 520);
+  };
+
+  // Cleanup celebration timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (cupTimerRef.current !== null) {
+        window.clearTimeout(cupTimerRef.current);
+      }
+    };
+  }, []);
+
   // Teleport ball to tee and reset default floor surface on hole load/reset
   useEffect(() => {
+    sunkThisHoleRef.current = false;
+    if (cupTimerRef.current !== null) {
+      window.clearTimeout(cupTimerRef.current);
+      cupTimerRef.current = null;
+    }
     currentSurfaceRef.current = hole.defaultSurface;
+    useGameStore.getState().setCurrentSurface(hole.defaultSurface);
     const rb = rbRef.current;
     const [tx, ty, tz] = hole.teePosition;
     liveBallPos.set(tx, ty, tz);
@@ -62,7 +94,9 @@ export const GolfBall: React.FC = () => {
   // Teleport ball to last safe lie on [R] reset or water hazard
   useEffect(() => {
     if (resetBallNonce === 0) return;
+    sunkThisHoleRef.current = false;
     currentSurfaceRef.current = hole.defaultSurface;
+    useGameStore.getState().setCurrentSurface(hole.defaultSurface);
     const rb = rbRef.current;
     if (!rb) return;
     const [sx, sy, sz] = useGameStore.getState().lastSafePosition;
@@ -102,19 +136,22 @@ export const GolfBall: React.FC = () => {
       // Save safe position before striking
       state.setLastSafePosition([pos.x, pos.y, pos.z]);
 
-      // Sound + noise for club strike
+      // Sound + noise + 3D strike burst for club strike
       soundEngine.playClubStrike(shot.club, shot.quality);
       let launchVel: [number, number, number] = [...shot.velocity];
 
       if (shot.quality === 'chunk') {
         state.addNoise(NOISE_VALUES.chunkFloorSlam);
         state.addScuffMark([pos.x, Math.max(0.015, pos.y - BALL_RADIUS + 0.01), pos.z], 'scuff');
+        emitImpactBurst([pos.x, pos.y, pos.z], 'chunk', 10);
         state.addPopup('CHUNK! +5% NOISE', 'amber', 'Left a floor scuff');
       } else if (shot.quality === 'skull') {
         state.addNoise(CLUBS[shot.club].swingNoise + 10);
+        emitImpactBurst([pos.x, pos.y, pos.z], 'skull', 14);
         state.addPopup('SKULL ROCKET! 140% POWER!', 'red');
       } else {
         state.addNoise(CLUBS[shot.club].swingNoise);
+        emitImpactBurst([pos.x, pos.y, pos.z], 'strike', 8);
       }
 
       // Driver Forbidden Club: Low ceiling / nearby object backswing collision!
@@ -233,15 +270,15 @@ export const GolfBall: React.FC = () => {
     const [cx, cy, cz] = HOLES[state.holeIndex].cupPosition;
     const distXZ = Math.hypot(pos.x - cx, pos.z - cz);
     const distY = Math.abs(pos.y - cy);
-    if (state.phase === 'playing' && distXZ < 0.42 && distY < 0.46 && speed < 11.5) {
+    if (state.phase === 'playing' && !sunkThisHoleRef.current && distXZ < 0.42 && distY < 0.46 && speed < 11.5) {
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
       rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      state.sinkBallInCup();
+      triggerCupCelebration([cx, cy + 0.15, cz]);
       return;
     }
 
     // 6. Snappy settle detection (plus safety timeout so ball never hangs in motion)
-    if (state.ballMoving) {
+    if (state.ballMoving && !sunkThisHoleRef.current) {
       const sinceShot = performance.now() - shotLaunchedAtRef.current;
       if ((sinceShot > 380 && speed < 0.16) || (sinceShot > 7500 && speed < 0.45)) {
         settleTimerRef.current += dt;
@@ -251,6 +288,7 @@ export const GolfBall: React.FC = () => {
           liveBallPos.set(pos.x, pos.y, pos.z);
           state.setBallPosition([pos.x, pos.y, pos.z]);
           state.setLastSafePosition([pos.x, pos.y, pos.z]);
+          state.setCurrentSurface(currentSurfaceRef.current);
           state.setBallMoving(false);
           multiplayerBridge.onLocalBallState?.();
           settleTimerRef.current = 0;
@@ -295,16 +333,23 @@ export const GolfBall: React.FC = () => {
     if (!otherData) return;
 
     const vel = rb?.linvel();
+    const pos = rb?.translation();
     const speed = vel ? Math.hypot(vel.x, vel.y, vel.z) : 0;
     const now = performance.now();
 
     if (otherData.kind === 'cup') {
-      state.sinkBallInCup();
+      const [cx, cy, cz] = HOLES[state.holeIndex].cupPosition;
+      if (rb) {
+        rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
+      triggerCupCelebration([cx, cy + 0.15, cz]);
       return;
     }
 
     if (otherData.kind === 'water' || otherData.surface === 'water') {
       soundEngine.playWaterSplash();
+      if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'splash', 16);
       state.addNoise(14);
       state.requestResetBall(true, 'DOG WATER BOWL! (+1 STROKE)');
       return;
@@ -313,6 +358,7 @@ export const GolfBall: React.FC = () => {
     if (otherData.kind === 'fan') {
       if (rb) {
         soundEngine.playMetallicClang(1.4);
+        if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'boost', 12);
         state.addNoise(24);
         state.addPopup('CEILING FAN SMACK!', 'amber');
         rb.setLinvel(
@@ -329,7 +375,8 @@ export const GolfBall: React.FC = () => {
 
     if (otherData.kind === 'roomba') {
       if (rb) {
-        soundEngine.playSoftBounce('wood');
+        soundEngine.playRoombaBeep();
+        if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'boost', 10);
         state.addNoise(10);
         state.addPopup('ROOMBA NUDGED THE BALL!', 'amber');
         rb.applyImpulse({ x: (Math.random() - 0.5) * 1.2, y: 0.2, z: (Math.random() - 0.5) * 1.2 }, true);
@@ -343,7 +390,8 @@ export const GolfBall: React.FC = () => {
 
     if (otherData.kind === 'rc_car') {
       if (rb) {
-        soundEngine.playTrampolineBoing();
+        soundEngine.playRcCarHorn();
+        if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'boost', 12);
         state.addNoise(8);
         state.addPopup('RC MONSTER TRUCK SMACK!', 'amber');
         rb.applyImpulse({ x: (Math.random() - 0.5) * 2.2, y: 0.65, z: -1.4 }, true);
@@ -371,6 +419,7 @@ export const GolfBall: React.FC = () => {
     // Chaos Boosters: Mini-Trampoline & Kitchen Frying Pan (restitution > 1.3)
     if (surf === 'trampoline' && rb) {
       soundEngine.playTrampolineBoing();
+      if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'boost', 14);
       state.addNoise(10);
       state.addPopup('MINI-TRAMPOLINE BOING!', 'green');
       const vx = vel ? vel.x * 1.15 : 0;
@@ -382,6 +431,7 @@ export const GolfBall: React.FC = () => {
 
     if (surf === 'frying_pan' && rb) {
       soundEngine.playMetallicClang(1.38);
+      if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'boost', 14);
       state.addNoise(22);
       state.addPopup('FRYING PAN RICOCHET!', 'amber');
       const vx = (vel ? vel.x : 0) * 1.35 + (Math.random() - 0.5) * 2.2;

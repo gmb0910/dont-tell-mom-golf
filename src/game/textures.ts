@@ -539,28 +539,39 @@ export function getHallwayRugTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#9f1239';
   ctx.fillRect(0, 0, 256, 512);
 
-  // Gold woven trim border
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(14, 14, 228, 484);
-  ctx.strokeStyle = '#fef3c7';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(28, 28, 200, 456);
+  // Continuous seamless left/right runner trim borders (no mid-hallway horizontal seam!)
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(10, 0, 12, 512);
+  ctx.fillRect(234, 0, 12, 512);
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(26, 0, 5, 512);
+  ctx.fillRect(225, 0, 5, 512);
 
-  // Geometric diamonds
-  for (let y = 76; y < 440; y += 84) {
+  // Subtle woven carpet rib lines
+  for (let y = 0; y < 512; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(32, y, 192, 2);
+  }
+
+  // Evenly spaced repeating medallion diamonds (tiles cleanly at 512 / 4 = 128px)
+  for (let y = 64; y < 512; y += 128) {
     ctx.fillStyle = '#1e3a8a';
     ctx.beginPath();
-    ctx.moveTo(128, y - 28);
-    ctx.lineTo(176, y);
-    ctx.lineTo(128, y + 28);
-    ctx.lineTo(80, y);
+    ctx.moveTo(128, y - 34);
+    ctx.lineTo(182, y);
+    ctx.lineTo(128, y + 34);
+    ctx.lineTo(74, y);
     ctx.closePath();
     ctx.fill();
 
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 4;
     ctx.stroke();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.arc(128, y, 8, 0, Math.PI * 2);
+    ctx.fill();
   }
   cache.hallwayRug = finishTexture(c, 1, 2);
   return cache.hallwayRug;

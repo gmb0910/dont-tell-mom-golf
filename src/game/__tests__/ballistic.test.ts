@@ -4,7 +4,7 @@ import {
   predictHighValueImpact,
   samplePreviewTrajectory,
 } from '../ballistic';
-import { CLUBS, computeRank, HOLES } from '../constants';
+import { CLUBS, computeRank, getGolfScoreTerm, HOLES } from '../constants';
 import { HighValueTarget } from '../types';
 
 describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
@@ -82,5 +82,16 @@ describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
     expect(computeRank(12, 12, 120).grade).toBe('A');
     expect(computeRank(15, 12, 350).grade).toBe('B');
     expect(computeRank(10, 12, 1500).grade).toBe('F');
+  });
+
+  it('returns accurate golf score terminology for all hole results', () => {
+    expect(getGolfScoreTerm(1, 3).label).toBe('HOLE-IN-ONE!');
+    expect(getGolfScoreTerm(2, 5).label).toBe('ALBATROSS!');
+    expect(getGolfScoreTerm(2, 4).label).toBe('EAGLE!');
+    expect(getGolfScoreTerm(2, 3).label).toBe('BIRDIE!');
+    expect(getGolfScoreTerm(3, 3).label).toBe('PAR');
+    expect(getGolfScoreTerm(4, 3).label).toBe('BOGEY (+1)');
+    expect(getGolfScoreTerm(5, 3).label).toBe('DOUBLE BOGEY (+2)');
+    expect(getGolfScoreTerm(6, 3).label).toBe('+3 OVER PAR');
   });
 });

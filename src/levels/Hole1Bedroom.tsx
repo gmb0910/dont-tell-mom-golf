@@ -349,25 +349,46 @@ export const Hole1Bedroom: React.FC = () => {
         </mesh>
       </RigidBody>
 
-      {/* 4. OVERFLOWING CLOTHES PILE BUMPER (Soft Cushion Shield in Upper Center) */}
+      {/* 4. OPEN SPORTS DUFFEL BAG & HOODIE BUMPER (Soft Cushion Shield in Upper Center) */}
       <RigidBody
         type="fixed"
-        position={[-0.25, 0.14, -2.55]}
+        position={[-0.25, 0.16, -2.55]}
+        rotation={[0, 0.32, 0]}
         colliders={false}
         userData={{ surface: 'couch' }}
       >
-        <CylinderCollider args={[0.16, 0.56]} restitution={0.08} friction={1.45} />
-        <mesh position={[0, -0.02, 0]} scale={[1.35, 0.44, 0.95]} castShadow receiveShadow>
-          <sphereGeometry args={[0.45, 14, 10]} />
-          <meshStandardMaterial map={textures.fabricSlate} roughness={0.94} />
+        <CuboidCollider args={[0.48, 0.18, 0.28]} restitution={0.12} friction={1.35} />
+        {/* Royal Blue Gym Duffel Body */}
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.17, 0.17, 0.72, 14]} />
+          <meshStandardMaterial color="#1d4ed8" roughness={0.86} />
         </mesh>
-        <mesh position={[-0.18, 0.09, 0.12]} rotation={[0.2, 0.4, 0.15]} castShadow>
-          <boxGeometry args={[0.42, 0.12, 0.34]} />
+        {/* Side Zippered Pockets */}
+        {[-0.36, 0.36].map((px, i) => (
+          <mesh key={i} position={[px, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.155, 0.155, 0.08, 12]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.78} />
+          </mesh>
+        ))}
+        {/* Goldenrod Carry Straps */}
+        {[-0.14, 0.14].map((sx, i) => (
+          <mesh key={i} position={[sx, 0.02, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.175, 0.018, 6, 16]} />
+            <meshStandardMaterial color="#facc15" roughness={0.65} />
+          </mesh>
+        ))}
+        {/* Folded Crimson Hoodie & White Sneaker beside Bag */}
+        <mesh position={[-0.28, -0.06, 0.24]} rotation={[0.15, 0.4, 0.1]} castShadow>
+          <boxGeometry args={[0.34, 0.1, 0.24]} />
           <meshStandardMaterial map={textures.fabricRed} roughness={0.92} />
         </mesh>
-        <mesh position={[0.16, 0.12, -0.06]} rotation={[-0.15, -0.3, -0.1]} castShadow>
-          <boxGeometry args={[0.38, 0.11, 0.32]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.9} />
+        <mesh position={[0.26, -0.08, 0.25]} rotation={[0, -0.5, 0]} castShadow>
+          <boxGeometry args={[0.12, 0.09, 0.26]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+        </mesh>
+        <mesh position={[0.26, -0.11, 0.25]} rotation={[0, -0.5, 0]}>
+          <boxGeometry args={[0.13, 0.035, 0.27]} />
+          <meshStandardMaterial color="#ef4444" roughness={0.6} />
         </mesh>
       </RigidBody>
 
@@ -841,6 +862,11 @@ export const Hole1Bedroom: React.FC = () => {
         shardColors={['#0f172a', '#38bdf8', '#22c55e', '#facc15', '#e2e8f0']}
         shardCount={14}
       >
+        {/* Subtle Ambient LED Backglow */}
+        <mesh position={[0, 0, -0.048]}>
+          <planeGeometry args={[2.52, 1.46]} />
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.22} />
+        </mesh>
         <mesh castShadow>
           <boxGeometry args={[2.38, 1.34, 0.08]} />
           <meshStandardMaterial color="#0f172a" roughness={0.22} metalness={0.75} />
@@ -855,6 +881,11 @@ export const Hole1Bedroom: React.FC = () => {
             roughness={0.12}
             metalness={0.15}
           />
+        </mesh>
+        {/* Wall-Mounted Soundbar underneath TV */}
+        <mesh position={[0, -0.76, 0.03]} castShadow>
+          <boxGeometry args={[1.45, 0.08, 0.09]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.3} />
         </mesh>
         <mesh position={[1.08, -0.63, 0.048]}>
           <sphereGeometry args={[0.018, 8, 8]} />

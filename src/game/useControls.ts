@@ -297,13 +297,19 @@ export function useControls() {
         }
 
         if (state.isCharging && !manualBarOverride) {
-          let next = state.swingPower + dt * 0.55 * chargeDirRef.current;
+          const prev = state.swingPower;
+          let next = prev + dt * 0.55 * chargeDirRef.current;
           if (next >= 1) {
             next = 1;
             chargeDirRef.current = -1;
           } else if (chargeDirRef.current === -1 && next <= SWING_ZONES.chunkEnd) {
             next = SWING_ZONES.chunkEnd;
             chargeDirRef.current = 1;
+          }
+          if (prev < SWING_ZONES.chunkEnd && next >= SWING_ZONES.chunkEnd) {
+            soundEngine.playZoneTick('sweet');
+          } else if (prev <= SWING_ZONES.sweetEnd && next > SWING_ZONES.sweetEnd) {
+            soundEngine.playZoneTick('skull');
           }
           state.setSwingPower(next);
         }

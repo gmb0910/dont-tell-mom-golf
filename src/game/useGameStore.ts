@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { CLUBS, HOLES, NOISE_THRESHOLDS } from './constants';
+import { CLUBS, getGolfScoreTerm, HOLES, NOISE_THRESHOLDS } from './constants';
 import {
   ClubId,
   DamageEntry,
@@ -10,6 +10,7 @@ import {
   KillCamState,
   ScuffMark,
   ShotQuality,
+  SurfaceType,
 } from './types';
 import { soundEngine } from '../audio/soundEngine';
 import { multiplayerBridge } from './multiplayerBridge';
@@ -42,6 +43,7 @@ interface GameState {
   ballMoving: boolean;
   ballPosition: [number, number, number];
   lastSafePosition: [number, number, number];
+  currentSurface: SurfaceType;
 
   pendingShot: PendingShot | null;
   shotCounter: number;
@@ -96,6 +98,7 @@ interface GameState {
   setBallMoving: (moving: boolean) => void;
   setBallPosition: (pos: [number, number, number]) => void;
   setLastSafePosition: (pos: [number, number, number]) => void;
+  setCurrentSurface: (surface: SurfaceType) => void;
   requestResetBall: (penaltyStroke?: boolean, reason?: string) => void;
 
   // Noise & Mom Radar
@@ -156,6 +159,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   ballMoving: false,
   ballPosition: [...initialHole.teePosition],
   lastSafePosition: [...initialHole.teePosition],
+  currentSurface: initialHole.defaultSurface,
 
   pendingShot: null,
   shotCounter: 0,
@@ -216,6 +220,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       ballMoving: false,
       ballPosition: [...hole.teePosition],
       lastSafePosition: [...hole.teePosition],
+      currentSurface: hole.defaultSurface,
       pendingShot: null,
       noise: 0,
       momWarningLevel: 0,
@@ -317,6 +322,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   setBallMoving: (moving) => set({ ballMoving: moving }),
   setBallPosition: (pos) => set({ ballPosition: pos }),
   setLastSafePosition: (pos) => set({ lastSafePosition: pos }),
+  setCurrentSurface: (surface) =>
+    set((s) => (s.currentSurface === surface ? s : { currentSurface: surface })),
 
   requestResetBall: (penaltyStroke = false, reason?: string) => {
     const state = get();
@@ -623,6 +630,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (wasHeroPlay) {
       state.addPopup('HERO PLAY! SUNK BEFORE MOM ARRIVED!', 'green');
+    } else {
+      const term = getGolfScoreTerm(record.strokes, record.par);
+      state.addPopup(`${term.label}`, term.color, `${hole.cupName} sunk in ${record.strokes}!`);
     }
 
     multiplayerBridge.onLocalBallState?.({
@@ -659,6 +669,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       ballMoving: false,
       ballPosition: [...hole.teePosition],
       lastSafePosition: [...hole.teePosition],
+      currentSurface: hole.defaultSurface,
       pendingShot: null,
       noise: Math.min(state.noise, 20), // carry slight residual nerves, capped at 20%
       momWarningLevel: 0,

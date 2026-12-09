@@ -500,6 +500,62 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.06);
   }
+
+  public playRcCarHorn() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [520, 660].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const t0 = now + i * 0.09;
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, t0 + 0.08);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      gain.gain.setValueAtTime(0.18, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+      osc.connect(lp).connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.1);
+    });
+  }
+
+  public playRoombaBeep() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [660, 880, 1100].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t0 = now + i * 0.055;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.14, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.08);
+    });
+  }
+
+  public playZoneTick(zone: 'sweet' | 'skull') {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = zone === 'skull' ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(zone === 'skull' ? 980 : 720, now);
+    osc.frequency.exponentialRampToValueAtTime(zone === 'skull' ? 1320 : 880, now + 0.045);
+    gain.gain.setValueAtTime(zone === 'skull' ? 0.11 : 0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
 }
 
 export const soundEngine = new SoundEngine();

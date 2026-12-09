@@ -1,13 +1,15 @@
 import React from 'react';
-import { Volume2, VolumeX, RotateCcw, Receipt, Ear, Flag, Video, Users, Trophy, Eye } from 'lucide-react';
+import { Volume2, VolumeX, RotateCcw, Receipt, Ear, Flag, Video, Users, Trophy, Eye, Compass } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
-import { HOLES, NOISE_THRESHOLDS } from '../../game/constants';
+import { HOLES, NOISE_THRESHOLDS, SURFACE_META } from '../../game/constants';
 
 export const GameHUD: React.FC = () => {
   const phase = useGameStore((s) => s.phase);
   const holeIndex = useGameStore((s) => s.holeIndex);
   const strokes = useGameStore((s) => s.strokes);
+  const ballPosition = useGameStore((s) => s.ballPosition);
+  const currentSurface = useGameStore((s) => s.currentSurface);
   const damages = useGameStore((s) => s.damages);
   const noise = useGameStore((s) => s.noise);
   const momSubtitle = useGameStore((s) => s.momSubtitle);
@@ -20,6 +22,7 @@ export const GameHUD: React.FC = () => {
   const toggleMute = useGameStore((s) => s.toggleMute);
   const requestResetBall = useGameStore((s) => s.requestResetBall);
   const restartRound = useGameStore((s) => s.restartRound);
+  const startHole = useGameStore((s) => s.startHole);
 
   const profile = useSessionStore((s) => s.profile);
   const inMultiplayer = useSessionStore((s) => s.inMultiplayer);
@@ -34,6 +37,15 @@ export const GameHUD: React.FC = () => {
   const totalBill = damages.reduce((sum, d) => sum + d.cost, 0);
   const recentDamages = damages.slice(-3);
   const peers = Object.values(remotePlayers);
+
+  // Live distance to cup in feet + readable current surface lie badge
+  const distMeters = Math.hypot(
+    hole.cupPosition[0] - ballPosition[0],
+    hole.cupPosition[1] - ballPosition[1],
+    hole.cupPosition[2] - ballPosition[2]
+  );
+  const distFeet = (distMeters * 3.28084).toFixed(1);
+  const surfaceInfo = SURFACE_META[currentSurface] || SURFACE_META.carpet;
 
   const noiseColor =
     noise >= 85
@@ -81,7 +93,7 @@ export const GameHUD: React.FC = () => {
       <div className="fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-4 pointer-events-none">
         {/* Top-Left Column: Hole / Par / Strokes + Optional Multiplayer Standings */}
         <div className="flex flex-col gap-2.5 pointer-events-auto">
-          <div className="bg-slate-950/90 border border-white/15 rounded-2xl px-4 py-3 shadow-xl min-w-[220px]">
+          <div className="bg-slate-950/90 border border-white/15 rounded-2xl px-4 py-3 shadow-xl min-w-[244px]">
             <div className="flex items-center justify-between gap-2 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
               <span className="inline-flex items-center gap-1.5">
                 <Flag className="w-3.5 h-3.5" />
@@ -118,7 +130,40 @@ export const GameHUD: React.FC = () => {
             <div className="font-display text-lg font-bold text-white leading-tight mt-0.5">
               {hole.name}
             </div>
-            <div className="text-[11px] text-slate-300 mt-0.5">Target: {hole.cupName}</div>
+            <div className="flex items-center justify-between gap-2 mt-1">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-200">
+                <Compass className="w-3 h-3 text-emerald-400" />
+                {distFeet} ft to {hole.cupName}
+              </span>
+            </div>
+
+            {/* Current Lie Surface Telemetry Pill */}
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold ${surfaceInfo.badgeClass}`}
+              >
+                <span>{surfaceInfo.label}</span>
+                <span className="opacity-75">· {surfaceInfo.speedHint}</span>
+              </span>
+              {!inMultiplayer && (
+                <div className="inline-flex items-center gap-0.5 bg-white/5 rounded-md p-0.5 border border-white/10">
+                  {HOLES.map((h, idx) => (
+                    <button
+                      key={h.number}
+                      onClick={() => startHole(idx)}
+                      title={`Jump to Hole ${h.number}: ${h.name}`}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold transition cursor-pointer ${
+                        idx === holeIndex
+                          ? 'bg-emerald-400 text-slate-950'
+                          : 'text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      H{h.number}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between">
               <div>

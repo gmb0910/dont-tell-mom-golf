@@ -154,3 +154,55 @@ export function computeRank(totalStrokes: number, totalPar: number, totalDamages
     badgeColor: '#d97706',
   };
 }
+
+export const SURFACE_META: Record<
+  string,
+  { label: string; speedHint: string; badgeClass: string }
+> = {
+  carpet: {
+    label: 'Shag Carpet',
+    speedHint: 'Slow Rough',
+    badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/35',
+  },
+  hardwood: {
+    label: 'Oak Hardwood',
+    speedHint: 'Fast Roll',
+    badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35',
+  },
+  tile: {
+    label: 'Kitchen Tile',
+    speedHint: 'Slick Fast',
+    badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/35',
+  },
+  bed: {
+    label: 'Soft Mattress',
+    speedHint: 'Bunker',
+    badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/35',
+  },
+  couch: {
+    label: 'Plush Cushion',
+    speedHint: 'Bunker',
+    badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/35',
+  },
+  wood: {
+    label: 'Wood Surface',
+    speedHint: 'Firm Bounce',
+    badgeClass: 'bg-orange-500/20 text-orange-200 border-orange-400/35',
+  },
+};
+
+export function getGolfScoreTerm(strokes: number, par: number): {
+  label: string;
+  color: 'green' | 'amber' | 'red';
+} {
+  if (strokes <= 1) return { label: 'HOLE-IN-ONE!', color: 'green' };
+  const diff = strokes - par;
+  if (diff <= -3) return { label: 'ALBATROSS!', color: 'green' };
+  if (diff === -2) return { label: 'EAGLE!', color: 'green' };
+  if (diff === -1) return { label: 'BIRDIE!', color: 'green' };
+  if (diff === 0) return { label: 'PAR', color: 'green' };
+  if (diff === 1) return { label: 'BOGEY (+1)', color: 'amber' };
+  if (diff === 2) return { label: 'DOUBLE BOGEY (+2)', color: 'amber' };
+  return { label: `+${diff} OVER PAR`, color: 'red' };
+}
+

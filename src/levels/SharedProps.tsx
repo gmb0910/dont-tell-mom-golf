@@ -9,17 +9,29 @@ export const RoomDoor: React.FC<{
   rotation?: [number, number, number];
 }> = ({ position, rotation = [0, 0, 0] }) => {
   const knobRef = useRef<THREE.Group>(null);
+  const doorPivotRef = useRef<THREE.Group>(null);
   const panicActive = useGameStore((s) => s.panicActive);
+  const actNaturalBanner = useGameStore((s) => s.actNaturalBanner);
 
-  useFrame(({ clock }) => {
-    if (!knobRef.current) return;
-    if (panicActive) {
-      const t = clock.getElapsedTime();
-      knobRef.current.rotation.z = Math.sin(t * 42) * 0.48;
-      knobRef.current.position.z = 0.095 + Math.sin(t * 36) * 0.015;
-    } else {
-      knobRef.current.rotation.z = 0;
-      knobRef.current.position.z = 0.095;
+  useFrame(({ clock }, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    if (knobRef.current) {
+      if (panicActive) {
+        const t = clock.getElapsedTime();
+        knobRef.current.rotation.z = Math.sin(t * 42) * 0.48;
+        knobRef.current.position.z = 0.095 + Math.sin(t * 36) * 0.015;
+      } else {
+        knobRef.current.rotation.z = 0;
+        knobRef.current.position.z = 0.095;
+      }
+    }
+    if (doorPivotRef.current) {
+      const targetAngle = actNaturalBanner ? 0.42 : 0;
+      doorPivotRef.current.rotation.y = THREE.MathUtils.lerp(
+        doorPivotRef.current.rotation.y,
+        targetAngle,
+        dt * 7
+      );
     }
   });
 
@@ -30,43 +42,70 @@ export const RoomDoor: React.FC<{
         <boxGeometry args={[1.14, 2.2, 0.1]} />
         <meshStandardMaterial color="#ffffff" roughness={0.45} />
       </mesh>
-      {/* Door Leaf */}
-      <mesh position={[0, 1.05, 0.025]} castShadow receiveShadow>
-        <boxGeometry args={[0.96, 2.08, 0.08]} />
-        <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
+      {/* Dark hallway interior backing + Mom peering silhouette when door cracks open */}
+      <mesh position={[0, 1.05, -0.02]}>
+        <planeGeometry args={[0.94, 2.06]} />
+        <meshBasicMaterial color="#0f172a" />
       </mesh>
-      {/* 4 Craftsman Recessed Panels */}
-      {[
-        [-0.22, 1.52],
-        [0.22, 1.52],
-        [-0.22, 0.62],
-        [0.22, 0.62],
-      ].map(([px, py], i) => (
-        <mesh key={i} position={[px, py, 0.07]}>
-          <boxGeometry args={[0.32, 0.64, 0.02]} />
-          <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
-        </mesh>
-      ))}
-      {/* Brass Backplate & Animated Rattling Doorknob */}
-      <mesh position={[0.36, 1.0, 0.072]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.055, 0.055, 0.015, 14]} />
-        <meshStandardMaterial color="#d97706" metalness={0.85} roughness={0.22} />
-      </mesh>
-      <group ref={knobRef} position={[0.36, 1.0, 0.095]}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.048, 14, 14]} />
-          <meshStandardMaterial
-            color={panicActive ? '#f87171' : '#fbbf24'}
-            metalness={0.85}
-            roughness={0.18}
-            emissive={panicActive ? '#ef4444' : '#000000'}
-            emissiveIntensity={panicActive ? 0.7 : 0}
-          />
-        </mesh>
-        <mesh position={[0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.016, 0.014, 0.11, 10]} />
-          <meshStandardMaterial color="#fbbf24" metalness={0.85} roughness={0.2} />
-        </mesh>
+      {actNaturalBanner && (
+        <group position={[0.24, 1.56, 0.03]}>
+          {/* Mom head silhouette */}
+          <mesh>
+            <sphereGeometry args={[0.13, 12, 10]} />
+            <meshBasicMaterial color="#020617" />
+          </mesh>
+          {/* Suspicious glowing eyes peeking through the crack */}
+          <mesh position={[-0.04, 0.01, 0.12]}>
+            <sphereGeometry args={[0.018, 6, 6]} />
+            <meshBasicMaterial color="#fef08a" />
+          </mesh>
+          <mesh position={[0.03, 0.01, 0.12]}>
+            <sphereGeometry args={[0.018, 6, 6]} />
+            <meshBasicMaterial color="#fef08a" />
+          </mesh>
+        </group>
+      )}
+      {/* Hinged Door Leaf pivoting from left jamb (-0.48) */}
+      <group ref={doorPivotRef} position={[-0.48, 0, 0.025]}>
+        <group position={[0.48, 0, 0]}>
+          <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.96, 2.08, 0.08]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
+          </mesh>
+          {/* 4 Craftsman Recessed Panels */}
+          {[
+            [-0.22, 1.52],
+            [0.22, 1.52],
+            [-0.22, 0.62],
+            [0.22, 0.62],
+          ].map(([px, py], i) => (
+            <mesh key={i} position={[px, py, 0.045]}>
+              <boxGeometry args={[0.32, 0.64, 0.02]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.55} />
+            </mesh>
+          ))}
+          {/* Brass Backplate & Animated Rattling Doorknob */}
+          <mesh position={[0.36, 1.0, 0.047]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.055, 0.055, 0.015, 14]} />
+            <meshStandardMaterial color="#d97706" metalness={0.85} roughness={0.22} />
+          </mesh>
+          <group ref={knobRef} position={[0.36, 1.0, 0.095]}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.048, 14, 14]} />
+              <meshStandardMaterial
+                color={panicActive ? '#f87171' : '#fbbf24'}
+                metalness={0.85}
+                roughness={0.18}
+                emissive={panicActive ? '#ef4444' : '#000000'}
+                emissiveIntensity={panicActive ? 0.7 : 0}
+              />
+            </mesh>
+            <mesh position={[0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.016, 0.014, 0.11, 10]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.85} roughness={0.2} />
+            </mesh>
+          </group>
+        </group>
       </group>
     </group>
   );
@@ -97,23 +136,34 @@ export const CupMarkerFlag: React.FC<{
         <ringGeometry args={[ringRadius * 0.78, ringRadius, 32]} />
         <meshBasicMaterial color="#4ade80" transparent opacity={0.92} side={THREE.DoubleSide} />
       </mesh>
+      {/* Subtle vertical glowing cup sightline beacon so cups tucked behind furniture are easy to spot */}
+      <mesh position={[0, 0.88, 0]}>
+        <cylinderGeometry args={[ringRadius * 0.22, ringRadius * 0.42, 1.68, 12, 1, true]} />
+        <meshBasicMaterial
+          color="#4ade80"
+          transparent
+          opacity={0.11}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
       {/* Striped Flagpole */}
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.015, 0.015, 1.38, 10]} />
+      <mesh position={[0, 0.78, 0]} castShadow>
+        <cylinderGeometry args={[0.016, 0.016, 1.54, 10]} />
         <meshStandardMaterial color="#f8fafc" metalness={0.3} roughness={0.3} />
       </mesh>
       {/* Gold Top Finial */}
-      <mesh position={[0, 1.4, 0]}>
-        <sphereGeometry args={[0.032, 10, 10]} />
+      <mesh position={[0, 1.56, 0]}>
+        <sphereGeometry args={[0.034, 10, 10]} />
         <meshStandardMaterial color="#facc15" metalness={0.75} roughness={0.25} />
       </mesh>
       {/* Bright pennant flag */}
-      <group ref={flagRef} position={[0, 1.24, 0]}>
-        <mesh position={[0.21, 0, 0]} castShadow>
-          <boxGeometry args={[0.42, 0.24, 0.018]} />
-          <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.3} roughness={0.5} />
+      <group ref={flagRef} position={[0, 1.38, 0]}>
+        <mesh position={[0.22, 0, 0]} castShadow>
+          <boxGeometry args={[0.44, 0.25, 0.018]} />
+          <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.35} roughness={0.5} />
         </mesh>
-        <mesh position={[0.21, 0, 0.011]}>
+        <mesh position={[0.22, 0, 0.011]}>
           <boxGeometry args={[0.26, 0.06, 0.005]} />
           <meshStandardMaterial color="#ffffff" />
         </mesh>

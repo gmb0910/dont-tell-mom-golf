@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, RotateCcw, Award, Sparkles, Trophy, CheckCircle2 } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
-import { computeRank, HOLES } from '../../game/constants';
+import { computeRank, getGolfScoreTerm, HOLES } from '../../game/constants';
 import { soundEngine } from '../../audio/soundEngine';
 
 interface ReceiptLine {
@@ -155,9 +155,13 @@ export const MomInvoiceModal: React.FC = () => {
   if (!isVisible) return null;
 
   const donePrinting = visibleCount >= lines.length;
+  const scoreTerm =
+    !isRoundComplete && latestRecord
+      ? getGolfScoreTerm(latestRecord.strokes, latestRecord.par)
+      : null;
 
   return (
-    <div className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-40 bg-slate-950/80 flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-md my-auto">
         {/* Crisp Thermal Paper Receipt */}
         <div className="receipt-paper text-slate-900 font-receipt px-6 py-7 shadow-[0_24px_70px_rgba(0,0,0,0.75)] rounded-sm">
@@ -174,6 +178,20 @@ export const MomInvoiceModal: React.FC = () => {
                 ? 'FINAL 3-HOLE ROUND SUMMARY'
                 : `HOLE ${currentHole.number} OF ${HOLES.length} · ${currentHole.cupName.toUpperCase()}`}
             </div>
+
+            {scoreTerm && (
+              <div
+                className={`mt-2 inline-flex items-center gap-1.5 px-3 py-0.5 rounded border text-xs font-extrabold tracking-wider ${
+                  scoreTerm.color === 'green'
+                    ? 'bg-emerald-100 border-emerald-600 text-emerald-900'
+                    : scoreTerm.color === 'amber'
+                    ? 'bg-amber-100 border-amber-600 text-amber-900'
+                    : 'bg-rose-100 border-rose-600 text-rose-900'
+                }`}
+              >
+                {scoreTerm.label}
+              </div>
+            )}
 
             {heroPlayBanner && (
               <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-100 border border-emerald-500 text-emerald-800 text-[11px] font-bold">

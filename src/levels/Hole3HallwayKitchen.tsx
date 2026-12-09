@@ -16,6 +16,7 @@ import {
   getPosterTexture,
   getSubwayTileTexture,
   getWainscotWallTexture,
+  getWickerTexture,
   getWindowViewTexture,
   getWoodGrainRoughnessTexture,
 } from '../game/textures';
@@ -42,6 +43,7 @@ export const Hole3HallwayKitchen: React.FC = () => {
       subwayTile: getSubwayTileTexture(),
       hallwayRug: getHallwayRugTexture(),
       marble: getMarbleTexture(),
+      wicker: getWickerTexture(),
       wallHall: getWainscotWallTexture('#f3e7c6', '#eaddb5', '#f8fafc'),
       wallKitchen: getWainscotWallTexture('#dceee5', '#e8f5ee', '#f8fafc'),
       windowView: getWindowViewTexture(),
@@ -154,39 +156,67 @@ export const Hole3HallwayKitchen: React.FC = () => {
         </mesh>
       </RigidBody>
 
-      {/* Laundry Basket & Toy Block Chicanes framing stairs */}
-      <RigidBody type="fixed" position={[1.82, 3.24, 5.05]} colliders="cuboid" userData={{ surface: 'couch' }}>
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[0.36, 0.28, 0.46, 16]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.7} />
-        </mesh>
-      </RigidBody>
+      {/* Woven Laundry Basket overflowing with colorful folded towels */}
+      <group position={[1.82, 3.0, 5.05]}>
+        <RigidBody type="fixed" position={[0, 0.24, 0]} colliders={false} userData={{ surface: 'couch' }}>
+          <CylinderCollider args={[0.24, 0.36]} restitution={0.18} friction={1.1} />
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[0.36, 0.28, 0.46, 16]} />
+            <meshStandardMaterial map={textures.wicker} roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 0.23, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.36, 0.028, 8, 20]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.45} />
+          </mesh>
+          <mesh position={[-0.1, 0.26, 0.06]} rotation={[0.2, 0.4, 0.15]} castShadow>
+            <boxGeometry args={[0.28, 0.12, 0.22]} />
+            <meshStandardMaterial color="#38bdf8" roughness={0.9} />
+          </mesh>
+          <mesh position={[0.12, 0.28, -0.06]} rotation={[-0.15, -0.3, -0.2]} castShadow>
+            <boxGeometry args={[0.26, 0.11, 0.2]} />
+            <meshStandardMaterial color="#fb7185" roughness={0.9} />
+          </mesh>
+          <mesh position={[0.02, 0.32, 0.04]} rotation={[0.1, 0.2, -0.1]} castShadow>
+            <boxGeometry args={[0.22, 0.09, 0.18]} />
+            <meshStandardMaterial color="#facc15" roughness={0.9} />
+          </mesh>
+        </RigidBody>
+      </group>
       <ToyBlockTower position={[-1.05, 3.0, 3.95]} />
       <ToyBlockTower position={[1.05, 3.0, 3.95]} />
 
-      {/* Turned Wooden Banisters & Newel Posts */}
-      {[-1.95, 1.95].map((bx, sideIdx) => (
+      {/* Turned Wooden Hallway Banisters & Newel Posts joining seamlessly to walls */}
+      {[-1.98, 1.98].map((bx, sideIdx) => (
         <RigidBody
           key={sideIdx}
           type="fixed"
-          position={[bx, 3.55, 3.05]}
+          position={[bx, 3.45, 3.02]}
           colliders={false}
           userData={{ surface: 'wood' }}
         >
-          <CuboidCollider args={[0.55, 0.45, 0.08]} />
-          <mesh position={[0, 0.42, 0]} castShadow>
-            <boxGeometry args={[1.1, 0.09, 0.14]} />
-            <meshStandardMaterial color="#78350f" roughness={0.48} />
+          <CuboidCollider args={[0.48, 0.45, 0.08]} />
+          <mesh position={[0, 0.44, 0]} castShadow>
+            <boxGeometry args={[0.96, 0.08, 0.13]} />
+            <meshStandardMaterial color="#78350f" roughness={0.45} />
           </mesh>
-          {[-0.4, -0.14, 0.14, 0.4].map((ox, i) => (
-            <mesh key={i} position={[ox, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.025, 0.028, 0.84, 8]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.5} />
+          <mesh position={[0, -0.41, 0]}>
+            <boxGeometry args={[0.96, 0.07, 0.12]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.5} />
+          </mesh>
+          {[-0.32, -0.1, 0.12, 0.32].map((ox, i) => (
+            <mesh key={i} position={[ox, 0.02, 0]} castShadow>
+              <cylinderGeometry args={[0.024, 0.026, 0.82, 8]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.45} />
             </mesh>
           ))}
-          <mesh position={[sideIdx === 0 ? 0.48 : -0.48, 0.04, 0]} castShadow>
-            <boxGeometry args={[0.14, 0.96, 0.14]} />
-            <meshStandardMaterial color="#78350f" roughness={0.5} />
+          {/* Square Craftsman Oak Newel Post at Stair Edge */}
+          <mesh position={[sideIdx === 0 ? 0.44 : -0.44, 0.06, 0]} castShadow>
+            <boxGeometry args={[0.14, 0.98, 0.14]} />
+            <meshStandardMaterial color="#78350f" roughness={0.48} />
+          </mesh>
+          <mesh position={[sideIdx === 0 ? 0.44 : -0.44, 0.57, 0]} castShadow>
+            <boxGeometry args={[0.18, 0.05, 0.18]} />
+            <meshStandardMaterial color="#92400e" roughness={0.42} />
           </mesh>
         </RigidBody>
       ))}
@@ -247,19 +277,29 @@ export const Hole3HallwayKitchen: React.FC = () => {
         </RigidBody>
       ))}
 
-      {/* Staircase Side Guard Walls */}
-      <RigidBody type="fixed" position={[-1.56, 2.15, 0.95]} colliders="cuboid" userData={{ surface: 'wood' }}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.16, 2.8, 4.3]} />
-          <meshStandardMaterial color="#78350f" roughness={0.52} />
-        </mesh>
-      </RigidBody>
-      <RigidBody type="fixed" position={[1.56, 2.15, 0.95]} colliders="cuboid" userData={{ surface: 'wood' }}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.16, 2.8, 4.3]} />
-          <meshStandardMaterial color="#78350f" roughness={0.52} />
-        </mesh>
-      </RigidBody>
+      {/* Sleek Sloped Staircase Knee-Walls & Oak Handrail Caps (No awkward boxy protrusions!) */}
+      {[-1.54, 1.54].map((gx, i) => (
+        <RigidBody
+          key={i}
+          type="fixed"
+          position={[gx, 1.72, 1.0]}
+          rotation={[0.62, 0, 0]}
+          colliders={false}
+          userData={{ surface: 'wood' }}
+        >
+          <CuboidCollider args={[0.09, 0.62, 2.45]} />
+          {/* Crisp white craftsman knee-wall panel */}
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.14, 0.92, 4.7]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.5} />
+          </mesh>
+          {/* Warm oak handrail cap flush along top */}
+          <mesh position={[0, 0.49, 0]} castShadow>
+            <boxGeometry args={[0.18, 0.08, 4.74]} />
+            <meshStandardMaterial color="#78350f" roughness={0.44} />
+          </mesh>
+        </RigidBody>
+      ))}
 
       {/* ================= CHECKERED TILED KITCHEN ARENA (y = 0.0, x: -5.1..+5.1, z: -9.3..0.0) ================= */}
       <RigidBody

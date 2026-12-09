@@ -7,6 +7,7 @@ import { useGameStore } from './useGameStore';
 import { useSessionStore } from './useSessionStore';
 import { GolfBall } from './GolfBall';
 import { BallTrail } from './BallTrail';
+import { ImpactParticles } from './ImpactParticles';
 import { RemotePlayers3D } from './RemotePlayers3D';
 import { TrajectoryPreview } from './TrajectoryPreview';
 import { CameraRig } from './CameraRig';
@@ -166,6 +167,7 @@ export const GameScene: React.FC = () => {
 
           <GolfBall />
           <BallTrail />
+          <ImpactParticles />
           <RemotePlayers3D />
           <TrajectoryPreview />
         </Physics>

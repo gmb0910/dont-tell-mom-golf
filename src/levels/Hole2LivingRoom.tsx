@@ -239,30 +239,36 @@ export const Hole2LivingRoom: React.FC = () => {
         ))}
       </group>
 
-      {/* 2. TUFTED OTTOMAN JUMP RAMP */}
-      <RigidBody
-        type="fixed"
-        position={[-1.35, 0.15, 2.35]}
-        rotation={[0.24, -0.38, 0]}
-        colliders="cuboid"
-        userData={{ surface: 'couch' }}
-      >
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[1.0, 0.12, 0.85]} />
-          <meshStandardMaterial map={textures.fabricWarm} roughness={0.78} />
-        </mesh>
-        {[
-          [-0.4, -0.09, -0.32],
-          [0.4, -0.09, -0.32],
-          [-0.4, -0.09, 0.32],
-          [0.4, -0.09, 0.32],
-        ].map(([lx, ly, lz], i) => (
-          <mesh key={i} position={[lx, ly, lz]}>
-            <cylinderGeometry args={[0.03, 0.02, 0.1, 8]} />
-            <meshStandardMaterial color="#451a03" roughness={0.5} />
+      {/* 2. GROUNDED TUFTED LEATHER OTTOMAN JUMP RAMP (Flush lip at floor, launches cleanly from tee!) */}
+      <group position={[-1.45, 0, 2.45]} rotation={[0, -0.68, 0]}>
+        {/* Rear walnut riser block so the ramp rests solidly on the oak floor */}
+        <RigidBody type="fixed" position={[0, 0.11, -0.36]} colliders="cuboid" userData={{ surface: 'wood' }}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.98, 0.22, 0.22]} />
+            <meshStandardMaterial color="#5c2d12" roughness={0.5} />
           </mesh>
-        ))}
-      </RigidBody>
+        </RigidBody>
+        {/* Sloped Tufted Leather Launch Deck (front edge touches y=0 cleanly) */}
+        <RigidBody
+          type="fixed"
+          position={[0, 0.11, 0.05]}
+          rotation={[0.24, 0, 0]}
+          colliders="cuboid"
+          userData={{ surface: 'wood' }}
+        >
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.02, 0.06, 0.96]} />
+            <meshStandardMaterial map={textures.fabricWarm} roughness={0.62} />
+          </mesh>
+          {/* Decorative tufted brass buttons along ramp deck */}
+          {[-0.28, 0, 0.28].map((bx, i) => (
+            <mesh key={i} position={[bx, 0.032, -0.18]}>
+              <cylinderGeometry args={[0.024, 0.024, 0.008, 8]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.75} roughness={0.25} />
+            </mesh>
+          ))}
+        </RigidBody>
+      </group>
 
       {/* 3. VELVET TEAL L-SECTIONAL SOFA BUNKER (Framing Coffee Table) */}
       <group position={[-1.55, 0, 0.55]}>
@@ -475,29 +481,60 @@ export const Hole2LivingRoom: React.FC = () => {
             <meshStandardMaterial map={textures.brick} roughness={0.86} />
           </mesh>
         </RigidBody>
-        <mesh position={[-0.3, 0.54, 0]}>
-          <boxGeometry args={[0.24, 0.72, 1.24]} />
+        {/* Dark Recessed Firebox Backing */}
+        <mesh position={[-0.36, 0.56, 0]}>
+          <boxGeometry args={[0.06, 0.78, 1.28]} />
           <meshStandardMaterial color="#0f172a" roughness={0.95} />
         </mesh>
-        <mesh position={[-0.24, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.76, 8]} />
+        {/* Warm Glowing Ember Bed + Split Firewood Logs */}
+        <mesh position={[-0.42, 0.22, 0]}>
+          <boxGeometry args={[0.14, 0.06, 0.92]} />
+          <meshBasicMaterial color="#dc2626" />
+        </mesh>
+        <mesh position={[-0.43, 0.3, 0]} rotation={[Math.PI / 2, 0.1, 0]}>
+          <cylinderGeometry args={[0.065, 0.065, 0.78, 8]} />
           <meshStandardMaterial color="#451a03" roughness={0.9} />
         </mesh>
-        <mesh position={[-0.26, 0.42, 0]}>
-          <dodecahedronGeometry args={[0.16]} />
+        <mesh position={[-0.45, 0.34, 0.12]} rotation={[Math.PI / 2 - 0.18, -0.2, 0]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.62, 8]} />
+          <meshStandardMaterial color="#5c2d12" roughness={0.9} />
+        </mesh>
+        {/* Vivid Layered Hearth Flames visible from across the room */}
+        <mesh position={[-0.46, 0.48, 0]}>
+          <coneGeometry args={[0.19, 0.42, 7]} />
+          <meshBasicMaterial color="#f97316" />
+        </mesh>
+        <mesh position={[-0.47, 0.46, -0.18]}>
+          <coneGeometry args={[0.13, 0.32, 6]} />
           <meshBasicMaterial color="#fb923c" />
         </mesh>
-        <mesh position={[-0.24, 0.48, 0.14]}>
-          <dodecahedronGeometry args={[0.1]} />
-          <meshBasicMaterial color="#facc15" />
+        <mesh position={[-0.47, 0.44, 0.19]}>
+          <coneGeometry args={[0.12, 0.28, 6]} />
+          <meshBasicMaterial color="#fb923c" />
+        </mesh>
+        <mesh position={[-0.48, 0.43, 0]}>
+          <coneGeometry args={[0.11, 0.26, 6]} />
+          <meshBasicMaterial color="#fef08a" />
         </mesh>
 
+        {/* Walnut Mantelpiece */}
         <RigidBody type="fixed" position={[-0.2, 1.56, 0]} colliders="cuboid" userData={{ surface: 'wood' }}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.66, 0.14, 2.48]} />
             <meshStandardMaterial color="#451a03" roughness={0.4} />
           </mesh>
         </RigidBody>
+        {/* Framed Gold Artwork above Mantel */}
+        <group position={[-0.38, 2.38, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.05, 0.88, 1.24]} />
+            <meshStandardMaterial color="#b45309" metalness={0.65} roughness={0.3} />
+          </mesh>
+          <mesh position={[-0.03, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+            <planeGeometry args={[1.1, 0.74]} />
+            <meshStandardMaterial map={textures.art} roughness={0.35} />
+          </mesh>
+        </group>
       </group>
 
       {/* SCULPTED WINGBACK ARMCHAIR & HARDCOVER BOOK BANK FUNNEL AROUND SOLO CUP */}

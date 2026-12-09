@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
-import { Skull, AlertTriangle, Lock, ChevronLeft, ChevronRight, Crosshair, X } from 'lucide-react';
+import React, { useMemo, useRef } from 'react';
+import { Skull, AlertTriangle, Lock, ChevronLeft, ChevronRight, Crosshair, X, Target } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
-import { CLUBS, CLUB_ORDER, SWING_ZONES } from '../../game/constants';
+import { CLUBS, CLUB_ORDER, HOLES, SWING_ZONES } from '../../game/constants';
+import { computeShotVelocity, predictHighValueImpact } from '../../game/ballistic';
 import {
   aimAtCurrentCup,
   cancelSwingCharge,
@@ -16,13 +17,32 @@ export const SwingAndClubBar: React.FC = () => {
   const draggingTrackRef = useRef(false);
 
   const phase = useGameStore((s) => s.phase);
+  const holeIndex = useGameStore((s) => s.holeIndex);
   const selectedClub = useGameStore((s) => s.selectedClub);
   const driverConfiscated = useGameStore((s) => s.driverConfiscated);
   const selectClub = useGameStore((s) => s.selectClub);
   const isCharging = useGameStore((s) => s.isCharging);
   const swingPower = useGameStore((s) => s.swingPower);
   const ballMoving = useGameStore((s) => s.ballMoving);
+  const ballPosition = useGameStore((s) => s.ballPosition);
+  const aimYaw = useGameStore((s) => s.aimYaw);
+  const targets = useGameStore((s) => s.targets);
   const panicActive = useGameStore((s) => s.panicActive);
+
+  const dangerTarget = useMemo(() => {
+    if (phase !== 'playing' || ballMoving) return null;
+    const targetList = Object.values(targets);
+    if (targetList.length === 0) return null;
+    const probeCharge = isCharging ? Math.max(0.18, swingPower) : 0.78;
+    const shot = computeShotVelocity(selectedClub, probeCharge, aimYaw, true);
+    const pred = predictHighValueImpact(
+      ballPosition,
+      shot.velocity,
+      targetList,
+      HOLES[holeIndex].ceilingHeight
+    );
+    return pred?.target ?? null;
+  }, [phase, ballMoving, targets, isCharging, swingPower, selectedClub, aimYaw, ballPosition, holeIndex]);
 
   if (phase !== 'playing') return null;
 
@@ -47,6 +67,14 @@ export const SwingAndClubBar: React.FC = () => {
 
   return (
     <div className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[94%] max-w-lg pointer-events-none">
+      {/* Real-Time Breakable Danger Lock-On Warning (Pure Comedy!) */}
+      {dangerTarget && (
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-extrabold tracking-wide uppercase shadow-lg border border-amber-200">
+          <Target className="w-3.5 h-3.5" />
+          IN LINE OF FIRE: {dangerTarget.name} (${dangerTarget.cost.toLocaleString()})!
+        </div>
+      )}
+
       {/* Driver Flashing LOW CEILING WARNING */}
       {selectedClub === 'driver' && !driverConfiscated && (
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold tracking-widest uppercase shadow-lg shadow-rose-600/50 border border-rose-300 animate-pulse">
