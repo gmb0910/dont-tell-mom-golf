@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CuboidCollider, RigidBody, CollisionEnterPayload } from '@react-three/rapier';
+import {
+  CuboidCollider,
+  RigidBody,
+  CollisionEnterPayload,
+  interactionGroups,
+} from '@react-three/rapier';
 import { useGameStore } from './useGameStore';
+import { emitImpactBurst } from './ImpactParticles';
 import { soundEngine } from '../audio/soundEngine';
 
 export interface DestructiblePropProps {
@@ -16,6 +22,7 @@ export interface DestructiblePropProps {
   soundType?: 'tv' | 'glass' | 'ceramic' | 'wood' | 'metal';
   shardColors?: string[];
   shardCount?: number;
+  onSmash?: (speed: number) => void;
   children: React.ReactNode;
 }
 
@@ -41,6 +48,7 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
   soundType = 'glass',
   shardColors = ['#38bdf8', '#e0f2fe', '#94a3b8'],
   shardCount = 10,
+  onSmash,
   children,
 }) => {
   const registerTarget = useGameStore((s) => s.registerTarget);
@@ -69,6 +77,7 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
   }, [id, name, cost, isHighValue]);
 
   const playBreakSound = () => {
+    emitImpactBurst(position, 'strike', 12);
     if (soundType === 'tv' || soundType === 'glass') {
       soundEngine.playGlassShatter(true);
     } else if (soundType === 'ceramic') {
@@ -123,11 +132,13 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
 
   const handleCollision = (payload: CollisionEnterPayload) => {
     if (triggeredRef.current) return;
-    const otherData = payload.other.rigidBodyObject?.userData as { kind?: string } | undefined;
+    const otherData = payload.other.rigidBodyObject?.userData as
+      | { kind?: string; impactSpeed?: number }
+      | undefined;
     if (otherData?.kind !== 'ball') return;
 
     const lv = payload.other.rigidBody?.linvel();
-    const speed = lv ? Math.hypot(lv.x, lv.y, lv.z) : 5;
+    const speed = otherData.impactSpeed ?? (lv ? Math.hypot(lv.x, lv.y, lv.z) : 0);
     if (speed < impactSpeedThreshold) {
       soundEngine.playSoftBounce('wood');
       return;
@@ -137,6 +148,7 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
     setShattered(true);
     playBreakSound();
     recordDamage(name, cost, noise, id);
+    onSmash?.(speed);
   };
 
   if (shattered) {
@@ -151,6 +163,7 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
             restitution={0.45}
             friction={0.5}
             colliders="cuboid"
+            collisionGroups={interactionGroups(2, [0])}
             userData={{ kind: 'shard' }}
           >
             <mesh castShadow receiveShadow>

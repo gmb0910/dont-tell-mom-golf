@@ -90,7 +90,7 @@ export const HOLES: HoleMeta[] = [
     par: 3,
     defaultSurface: 'carpet',
     teePosition: [0.15, 0.14, 3.45],
-    defaultAimYaw: 0.21,
+    defaultAimYaw: 0.12,
     cupPosition: [-1.45, 0.25, -3.75],
     cupName: 'Laundry Hamper',
     ceilingHeight: 2.6,

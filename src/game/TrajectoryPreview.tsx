@@ -4,7 +4,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
 import { computeShotVelocity } from './ballistic';
-import { BALL_RADIUS, GATES, isInsideGate } from './tricks';
+import { BALL_RADIUS, bankVelocity, GATES, isInsideGate } from './tricks';
 import { liveBallPos } from './liveBall';
 
 const count = 36;
@@ -76,7 +76,9 @@ export function TrajectoryPreview() {
         if (!bank && kind === 'wall') {
           const n = hit.normal1;
           const normal = new THREE.Vector3(n.x, n.y, n.z);
-          velocity.addScaledVector(normal, -1.77 * velocity.dot(normal));
+          const before = velocity.toArray();
+          velocity.addScaledVector(normal, -1.775 * velocity.dot(normal));
+          velocity.fromArray(bankVelocity(before, velocity.toArray()));
           pos.addScaledVector(velocity, 0.003);
           bank = true;
         } else {

@@ -1,3 +1,4 @@
+import { Mischief } from '../levels/Mischief';
 import { ExtraRooms } from '../levels/ExtraRooms';
 import { Details } from '../levels/Clubhouse';
 import { ComicPrint } from './ComicPrint';
@@ -183,6 +184,7 @@ export const GameScene: React.FC = () => {
           {holeIndex >= 3 && <ExtraRooms key={holeIndex} hole={holeIndex} />}
 
           <Details hole={holeIndex} />
+          <Mischief hole={holeIndex} />
           <TrickGate hole={holeIndex} />
           <GolfBall />
           <BallTrail />

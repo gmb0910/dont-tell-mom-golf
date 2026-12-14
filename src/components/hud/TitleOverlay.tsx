@@ -126,8 +126,12 @@ export function Rules() {
         Esc cancels.
       </p>
       <p>
-        <b>Go big</b> Switch clubs with 1–4. Thread a gold ring for a shortcut. A mint guide means
-        you’re lined up. Hit a striped ramp, bank off a wall or charge into red for a rocket shot.
+        <b>Go big</b> Switch clubs with 1–4. Bank off a metal tray or smash a stack for a chain
+        reaction. Red power launches a rocket.
+      </p>
+      <p>
+        <b>Stick the landing</b> Mint means you’ll hit a ring. Your angle and power decide where you
+        land. Roll in gently or drop in from above. Hard shots bounce out.
       </p>
       <p>
         <b>Stay out of trouble</b> If Mom hears you, sink the shot or hit F to act natural before

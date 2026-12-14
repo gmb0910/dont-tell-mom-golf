@@ -824,9 +824,6 @@ export const Hole1Bedroom: React.FC = () => {
           <meshStandardMaterial color="#5cd4b0" roughness={0.9} />
         </mesh>
 
-        <RigidBody type="fixed" position={[0, 0.28, 0]} colliders={false} userData={{ kind: 'cup' }}>
-          <CylinderCollider args={[0.32, 0.39]} sensor />
-        </RigidBody>
 
         <CupMarkerFlag position={[0, 0.48, 0]} ringRadius={0.45} />
       </group>

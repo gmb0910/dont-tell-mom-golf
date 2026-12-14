@@ -1,6 +1,6 @@
 import { ReactNode, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
-import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { HOLES } from '../game/constants';
 import type { Point } from '../game/tricks';
 import {
@@ -266,14 +266,6 @@ export function Clubhouse({ hole, children }: { hole: number; children: ReactNod
         ))}
       {children}
       <group position={[cx, 0, cz]}>
-        <RigidBody
-          type="fixed"
-          position={[0, 0.21, 0]}
-          colliders={false}
-          userData={{ kind: 'cup' }}
-        >
-          <CylinderCollider sensor args={[0.25, 0.4]} />
-        </RigidBody>
         {hole === 8 ? (
           <>
             <Block p={[0, 0.22, 0]} s={[1.22, 0.44, 0.85]} c={color} />

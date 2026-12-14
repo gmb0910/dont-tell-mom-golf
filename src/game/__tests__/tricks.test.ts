@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeShotVelocity } from '../ballistic';
 import { CLUB_ORDER } from '../constants';
-import { GATES, isInsideGate, kick, sling } from '../tricks';
+import { GATES, isInsideGate, kick, rebound, DRUM, PAN, bankVelocity, cascade } from '../tricks';
 
 describe('Trick shot physics', () => {
   it.each(CLUB_ORDER)('matches the %s guide even in rocket mode', (club) => {
@@ -32,13 +32,30 @@ describe('Trick shot physics', () => {
         ),
       ).toBe(false);
     });
-    it('balances gravity on the shortcut for hole ' + (Number(i) + 1), () => {
-      const t = gate.duration;
-      const velocity = sling(gate.center, gate.target, t);
-      gate.target.forEach((target, j) => {
-        const displacement = velocity[j] * t - (j === 1 ? 4.905 * t * t : 0);
-        expect(gate.center[j] + displacement).toBeCloseTo(target);
-      });
-    });
   }
+  it.each([...Object.values(GATES), DRUM, PAN])(
+    'keeps power and angle errors on springboards',
+    (board) => {
+      const a = rebound([0, 0, -5], board!);
+      const b = rebound([0, 0, -8], board!);
+      const c = rebound([1, 0, -5], board!);
+      expect(Math.hypot(a[0], a[2])).toBeLessThan(Math.hypot(b[0], b[2]));
+      expect(a[0] * c[2] - a[2] * c[0]).toBeCloseTo(5 * board!.drive ** 2);
+      expect(rebound([0, 0, 0], board!)[2]).toBeCloseTo(0);
+    },
+  );
+  it('keeps banks lively without gaining energy or redirecting soft shots', () => {
+    const hit = bankVelocity([12, 0, -3], [-7, 0, -3]);
+    expect(hit[0]).toBeLessThan(-7);
+    expect(hit[0] / hit[2]).toBeCloseTo(7 / 3);
+    expect(Math.hypot(...hit)).toBeLessThan(Math.hypot(12, 3));
+    expect(bankVelocity([2, 0, 1], [-1, 0, 1])).toEqual([-1, 0, 1]);
+  });
+  it('collapses a stack in order based on the impact and the support hit', () => {
+    expect(cascade(2, 4)).toEqual([]);
+    expect(cascade(1, 4).map((h) => h.slot)).toEqual([2]);
+    const chain = cascade(0, 10);
+    expect(chain.map((h) => h.slot)).toEqual([2, 1]);
+    expect(chain[0].remaining).toBeLessThan(chain[1].remaining);
+  });
 });

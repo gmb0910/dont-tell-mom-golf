@@ -5,7 +5,7 @@ import {
   RotateCcw,
   Ear,
   Flag,
-  Map,
+  Map as MapIcon,
   Home,
   Pause,
   Crosshair,
@@ -49,6 +49,13 @@ export function GameHUD() {
   const [help, setHelp] = useState(false);
   if (phase !== 'playing') return null;
   const hole = HOLES[holeIndex];
+  const notices = new Map<string, { id: string; color: string; count: number }>();
+  for (const p of popups) {
+    const count = (notices.get(p.text)?.count ?? 0) + 1;
+    notices.delete(p.text);
+    notices.set(p.text, { id: p.id, color: p.color, count });
+  }
+  const smashes = tricks.filter((t) => t === 'Smash').length;
   const bill = damages.reduce((sum, d) => sum + d.cost, 0);
   const distance = Math.hypot(...hole.cupPosition.map((c, i) => c - ballPosition[i]));
   const resume = () => {
@@ -83,13 +90,11 @@ export function GameHUD() {
         <div className="target-tip">
           <Flag size={14} fill="currentColor" /> {hole.cupName}
           <small>
-            {
-              [
-                'Try the ramp with your putter',
-                'Aim through the gold ring',
-                'Watch the chandelier',
-              ][holeIndex] ?? hole.subtitle
-            }
+            {[
+              'Clear the fort or bank off the tray',
+              'Go easy on the final putt',
+              'Land on the kitchen island',
+            ][holeIndex] ?? hole.subtitle}
           </small>
         </div>
       )}
@@ -128,7 +133,7 @@ export function GameHUD() {
           disabled={ballMoving}
           onClick={() => setTopDownPeek(!topDownPeek)}
         >
-          <Map />
+          <MapIcon />
         </button>
         <button
           className="icon-btn"
@@ -162,13 +167,15 @@ export function GameHUD() {
           {killCam.active && <strong>Slow mo · {killCam.targetName}</strong>}
           {ballMoving && tricks.length > 0 && (
             <strong key={tricks.length}>
-              {tricks.length}× {tricks.at(-1)}!
+              {tricks.length}×{' '}
+              {smashes >= 2 && tricks.at(-1) === 'Smash' ? 'Chain reaction' : tricks.at(-1)}!
             </strong>
           )}
           {momSubtitle && <p>{momSubtitle}</p>}
-          {popups.slice(-2).map((p) => (
+          {[...notices].slice(-2).map(([text, p]) => (
             <p key={p.id} className={p.color}>
-              {p.text}
+              {p.count > 1 ? p.count + ' × ' : ''}
+              {text}
             </p>
           ))}
         </div>

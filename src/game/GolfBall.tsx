@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import {
   BallCollider,
   IntersectionEnterPayload,
+  interactionGroups,
   useBeforePhysicsStep,
+  useAfterPhysicsStep,
   RapierRigidBody,
   RigidBody,
 } from '@react-three/rapier';
@@ -19,7 +21,18 @@ import { liveBallPos } from './liveBall';
 import { emitImpactBurst } from './ImpactParticles';
 import { SurfaceType } from './types';
 
-import { BALL_RADIUS, GATES, isInsideGate, kick, Point, sling } from './tricks';
+import {
+  BALL_RADIUS,
+  bankVelocity,
+  GATES,
+  isInsideGate,
+  kick,
+  Point,
+  rebound,
+  DRUM,
+  PAN,
+} from './tricks';
+import { cupContact, cupShape } from './cup';
 export { BALL_RADIUS };
 
 export const GolfBall: React.FC = () => {
@@ -47,6 +60,7 @@ export const GolfBall: React.FC = () => {
   const ballBump = useMemo(() => getGolfBallBumpTexture(), []);
 
   const hole = HOLES[holeIndex];
+  const ballData = useMemo(() => ({ kind: 'ball', impactSpeed: 0 }), []);
   const incoming = useRef<Point>([0, 0, 0]);
   const lastBoost = useRef(-Infinity);
   const lastBank = useRef(-Infinity);
@@ -57,6 +71,7 @@ export const GolfBall: React.FC = () => {
     if (!rb || sunkThisHoleRef.current) return;
     const v = rb.linvel();
     incoming.current = [v.x, v.y, v.z];
+    ballData.impactSpeed = Math.hypot(v.x, v.y, v.z);
     if (!useGameStore.getState().ballMoving) return;
     flightTime.current += world.timestep;
     const speed = Math.hypot(v.x, v.z);
@@ -89,6 +104,41 @@ export const GolfBall: React.FC = () => {
       useGameStore.getState().sinkBallInCup();
     }, 520);
   };
+
+  const cup = useMemo(() => cupShape(holeIndex), [holeIndex]);
+  const rimHit = useRef(-Infinity);
+  useAfterPhysicsStep(() => {
+    const rb = rbRef.current;
+    const state = useGameStore.getState();
+    if (
+      !rb ||
+      !state.ballMoving ||
+      state.pendingShot ||
+      sunkThisHoleRef.current ||
+      state.phase !== 'playing'
+    )
+      return;
+    const p = rb.translation();
+    const [cx, , cz] = hole.cupPosition;
+    if (flightTime.current - rimHit.current < 0.35) {
+      if (Math.hypot(p.x - cx, p.z - cz) > cup.radius + 0.04 || p.y > cup.lip + 0.04)
+        rimHit.current = -Infinity;
+      else return;
+    }
+    const result = cupContact(hole.cupPosition, cup, p, rb.linvel());
+    if (!result) return;
+    if (result === 'sink') {
+      liveBallPos.set(p.x, p.y, p.z);
+      triggerCupCelebration([cx, cup.lip, cz]);
+      return;
+    }
+    rimHit.current = flightTime.current;
+    rb.setLinvel({ x: result[0], y: result[1], z: result[2] }, true);
+    soundEngine.playMetallicClang(0.8);
+    emitImpactBurst([p.x, p.y, p.z], 'strike', 15);
+    state.addNoise(5);
+    state.addPopup('Rim out! Try less power', 'amber');
+  });
 
   // Cleanup celebration timeout on unmount
   useEffect(() => {
@@ -173,6 +223,7 @@ export const GolfBall: React.FC = () => {
       soundEngine.playClubStrike(shot.club, shot.quality);
       const launchVel = shot.velocity;
       flightTime.current = 0;
+      rimHit.current = -Infinity;
       lastBoost.current = lastBank.current = -Infinity;
       if (shot.quality === 'skull') {
         state.addTrick('Rocket');
@@ -273,24 +324,11 @@ export const GolfBall: React.FC = () => {
       return;
     }
 
-    // 5. Cup proximity assist (cleanly catches both putts and high-arc Lob Wedge drops!)
-    const [cx, cy, cz] = HOLES[state.holeIndex].cupPosition;
+    const [cx, cy, cz] = hole.cupPosition;
     const distXZ = Math.hypot(pos.x - cx, pos.z - cz);
     const distY = Math.abs(pos.y - cy);
-    if (
-      state.phase === 'playing' &&
-      !sunkThisHoleRef.current &&
-      distXZ < 0.42 &&
-      distY < 0.46 &&
-      speed < 11.5
-    ) {
-      rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      triggerCupCelebration([cx, cy + 0.15, cz]);
-      return;
-    }
 
-    // 6. Snappy settle detection (plus safety timeout so ball never hangs in motion)
+    // Snappy settle detection (plus safety timeout so ball never hangs in motion)
     if (state.ballMoving && !sunkThisHoleRef.current) {
       if (flightTime.current > 12) {
         state.requestResetBall(false, 'Stuck! Back to your last lie');
@@ -319,7 +357,7 @@ export const GolfBall: React.FC = () => {
       }
     }
 
-    // 7. Animate unified golf club swinging around a realistic hands pivot above the ball
+    // Animate unified golf club swinging around a realistic hands pivot above the ball
     if (clubGroupRef.current) {
       clubGroupRef.current.visible = !state.ballMoving || swingAnimRef.current.active;
       if (!state.ballMoving) clubGroupRef.current.position.set(pos.x, pos.y, pos.z);
@@ -359,16 +397,6 @@ export const GolfBall: React.FC = () => {
     const speed = vel ? Math.hypot(vel.x, vel.y, vel.z) : 0;
     const now = performance.now();
 
-    if (otherData.kind === 'cup') {
-      const [cx, cy, cz] = HOLES[state.holeIndex].cupPosition;
-      if (rb) {
-        rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
-        rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      }
-      triggerCupCelebration([cx, cy + 0.15, cz]);
-      return;
-    }
-
     if (otherData.kind === 'water' || otherData.surface === 'water') {
       soundEngine.playWaterSplash();
       if (pos) emitImpactBurst([pos.x, pos.y, pos.z], 'splash', 16);
@@ -395,15 +423,13 @@ export const GolfBall: React.FC = () => {
     if (kind === 'gate' && !state.tricks.includes('Air express') && iz < 0) {
       const gate = GATES[state.holeIndex];
       if (!gate || !isInsideGate(pos, gate)) return;
-      const [x, y, z] = gate.target;
-      const offset = (pos.x - gate.center[0]) * 0.85;
       soundEngine.playTrampolineBoing();
-      boost('Air express', sling([pos.x, pos.y, pos.z], [x + offset, y, z], gate.duration));
+      boost('Air express', rebound(incoming.current, gate));
       return;
     }
     if (kind === 'drum' && !state.tricks.includes('Drum solo')) {
       soundEngine.playTrampolineBoing();
-      boost('Drum solo', sling([pos.x, pos.y, pos.z], hole.cupPosition, 1.33));
+      boost('Drum solo', rebound(incoming.current, DRUM));
       return;
     }
     if (kind === 'bumper' && t - lastBoost.current > 0.25) {
@@ -417,8 +443,26 @@ export const GolfBall: React.FC = () => {
       boost('Ramp jump', kick(incoming.current, state.holeIndex));
       return;
     }
-    if ((kind === 'wall' || kind === 'ceiling') && speed > 3 && t - lastBank.current > 0.12) {
-      state.addTrick(kind === 'wall' ? 'Bank shot' : 'Ceiling bank');
+    if (kind === 'tray' && t - lastBoost.current > 0.12 && speed > 1.4) {
+      const multiplier =
+        Math.min(16, Math.max(7, ballData.impactSpeed * 1.13)) /
+        Math.max(0.1, Math.hypot(vel.x, vel.z));
+      soundEngine.playMetallicClang(1.45);
+      boost('Ricochet', [
+        vel.x * multiplier,
+        Math.min(3.2, 1.18 + Math.abs(iy) * 0.38),
+        vel.z * multiplier,
+      ]);
+      return;
+    }
+    if (
+      (kind === 'wall' || kind === 'ceiling' || kind === 'destructible') &&
+      speed > 2 &&
+      t - lastBank.current > 0.1
+    ) {
+      const [x, y, z] = bankVelocity(incoming.current, [vel.x, vel.y, vel.z]);
+      rb.setLinvel({ x, y, z }, true);
+      if (kind !== 'destructible') state.addTrick(kind === 'wall' ? 'Bank shot' : 'Ceiling bank');
       lastBank.current = t;
       emitImpactBurst([pos.x, pos.y, pos.z], 'strike', 12);
     }
@@ -457,7 +501,7 @@ export const GolfBall: React.FC = () => {
         boost('Trampoline', [ix * 0.85, 6.2, Math.min(-3, iz)]);
       } else {
         soundEngine.playMetallicClang(1.38);
-        boost('Pan flip', sling([pos.x, pos.y, pos.z], HOLES[2].cupPosition, 0.75));
+        boost('Pan flip', rebound(incoming.current, PAN));
       }
       return;
     }
@@ -513,9 +557,13 @@ export const GolfBall: React.FC = () => {
         angularDamping={0.5}
         onCollisionEnter={handleCollision}
         onIntersectionEnter={handleCollision}
-        userData={{ kind: 'ball' }}
+        userData={ballData}
       >
-        <BallCollider args={[BALL_RADIUS]} mass={0.14} />
+        <BallCollider
+          args={[BALL_RADIUS]}
+          mass={0.14}
+          collisionGroups={interactionGroups(1, [0])}
+        />
         <mesh renderOrder={10}>
           <sphereGeometry args={[BALL_RADIUS * 1.025, 24, 24]} />
           <meshBasicMaterial

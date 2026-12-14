@@ -128,7 +128,7 @@ export const Hole3HallwayKitchen: React.FC = () => {
         position={[-2.08, 3.88, 4.45]}
         rotation={[0, 0.42, 0]}
         colliders="cuboid"
-        userData={{ surface: 'wood' }}
+        userData={{ surface: 'wood', kind:'tray' }}
       >
         <mesh castShadow>
           <boxGeometry args={[0.1, 1.56, 0.72]} />
@@ -777,9 +777,6 @@ export const Hole3HallwayKitchen: React.FC = () => {
             </mesh>
           ))}
 
-          <RigidBody type="fixed" position={[0, 0.2, 0]} colliders={false} userData={{ kind: 'cup' }}>
-            <CylinderCollider args={[0.24, 0.35]} sensor />
-          </RigidBody>
           <CupMarkerFlag position={[0, 0.44, 0]} ringRadius={0.4} />
         </group>
       </group>
