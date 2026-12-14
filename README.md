@@ -2,6 +2,12 @@
 
 Play nine holes of comic-book golf through the house. Thread rings, launch off a drum and time a shot past a giant pendulum while keeping Mom asleep. The full course is par 37.
 
+## Daily Smash
+
+Pick Daily Smash for one swing with unlimited retries. The room changes at midnight UTC. Every dollar on the repair bill earns one point, successive tricks add 100, then 200, then 300 and so on, and sinking the ball adds 1,000. Mom is out. Retry keeps your angle and club, with the last power marked on the meter.
+
+Challenge a friend shares a link with the date, club, angle, power and target score. The recipient can watch the shot or play the same room. The game re-simulates the shot, so physics changes can affect old replays. Shared scores are friendly targets only. Watching a replay does not count toward your best. Daily records and course stars live on this browser. No account is needed.
+
 ## Tech Stack
 - **Vite + React 19 + TypeScript + Tailwind CSS v4**
 - **Three.js + React Three Fiber (`@react-three/fiber`, `@react-three/drei`) + Rapier3D (`@react-three/rapier`)**
@@ -10,11 +16,12 @@ Play nine holes of comic-book golf through the house. Thread rings, launch off a
 
 ## Gameplay Features
 - **Aim & Camera** — Drag horizontally or use A/D (hold Shift for fine adjustments). Scroll for small corrections. C faces the cup, Tab scouts the room, and Q/E or right-drag orbits the camera.
-- **Swing** — Hold Space or Swing to charge and release to fire. Drag the power meter for a precise shot. Escape cancels a charge or opens the game menu. R returns to the previous lie.
+- **Swing** — Pull down on the room and release, or slide back to the starting point to cancel. Hold Space or Swing to charge and release to fire. Drag the power meter for a precise shot. Escape cancels a charge or opens the game menu. R returns to the previous lie.
 - **Clubs** — 1 Putter, 2 Lob Wedge, 3 7-Iron, 4 Driver. Red power launches a 140% rocket. The driver can damage nearby furniture on the backswing.
 - **Trick shots** — Hit yellow chevrons with a rolling ball, thread a gold ring for a redirect, or bank off the walls and trays. Rings, drums and pans carry your angle and power into the next bounce. The guide samples the first contact, including one wall reflection. Mint highlights ring entries. Moving obstacles can cross your line after release. The receipt tracks the best combo in your round.
 - **Breakage** — Every room has a breakable stack. Take out a support to drop the top piece. Strike hard to shatter all three and add each item to the bill.
 - **Finishing** — Roll the ball in slowly or drop it steeply through the middle. A fast, shallow shot can ricochet off the rim.
+- **Course stars** — Collect up to 27 stars across visits. Each hole awards a star for par or better, finishing with no damage, and chaining at least three tricks in one shot. See the goals on the invoice and your collection in Hole select.
 - **Practice** — Start on a later hole from Hole select. Only full nine-hole rounds enter the rankings. Previous three-hole scores stay in My Receipts. You can also open `?hole=1` through `?hole=9` directly.
 - **Predictive TV Kill-Cam:** Instant multi-step ballistic prediction triggers 0.25x physics slow-mo, a dramatic side-tracking camera, bass swell, and physics shard shattering on High-Value Targets.
 - **Mom Radar & Act Natural Panic Loop:** Noise warnings at 35% and 70%; hitting 100% triggers an 8-second Footsteps Panic countdown with pulsing red edges and rattling doorknobs. Sink the cup for a **Hero Play**, press `F` to **Act Natural** (+2 strokes), or get **Grounded** (+5 strokes & Driver confiscated).

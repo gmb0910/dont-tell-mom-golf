@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   Volume2,
+  Flame,
+  Trophy,
   VolumeX,
   RotateCcw,
   Ear,
@@ -17,12 +19,16 @@ import {
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
 import { aimAtCurrentCup } from '../../game/useControls';
+import { tally } from '../../game/smash';
 import { HOLES } from '../../game/constants';
 import { Rules, Sheet } from './TitleOverlay';
 
 export function GameHUD() {
   const {
     phase,
+    smash,
+    isCharging,
+    swingPower,
     holeIndex,
     strokes,
     ballPosition,
@@ -72,47 +78,91 @@ export function GameHUD() {
     <>
       {impactFlash !== 'none' && <div className="fixed inset-0 pointer-events-none bg-white/20" />}
       <div className="score hud-box">
-        <strong>
-          <Flag fill="currentColor" size={18} /> {hole.number}
-        </strong>
-        <div>
-          <h2>{hole.name}</h2>
-          <span>
-            Par {hole.par} · {(distance * 3.28084).toFixed(1)} ft
-          </span>
-        </div>
-        <div className="strokes">
-          <span>Strokes</span>
-          <span>{strokes}</span>
-        </div>
+        {smash ? (
+          <>
+            <div>
+              <h2>{smash.replay ? 'Replay' : 'Daily Smash'}</h2>
+              <span>{hole.name}</span>
+            </div>
+            <strong>{tally(damages, tricks, false).points.toLocaleString()} pts</strong>
+          </>
+        ) : (
+          <>
+            <strong>
+              <Flag fill="currentColor" size={18} /> {hole.number}
+            </strong>
+            <div>
+              <h2>{hole.name}</h2>
+              <span>
+                Par {hole.par} · {(distance * 3.28084).toFixed(1)} ft
+              </span>
+            </div>
+            <div className="strokes">
+              <span>Strokes</span>
+              <span>{strokes}</span>
+            </div>
+          </>
+        )}
       </div>
       {strokes === 0 && !ballMoving && !topDownPeek && (
         <div className="target-tip">
-          <Flag size={14} fill="currentColor" /> {hole.cupName}
-          <small>
-            {[
-              'Clear the fort or bank off the tray',
-              'Go easy on the final putt',
-              'Land on the kitchen island',
-            ][holeIndex] ?? hole.subtitle}
-          </small>
+          {isCharging ? (
+            <>
+              {swingPower === 0
+                ? 'Release to cancel'
+                : Math.round(swingPower * 100) + '% · Release to hit'}
+            </>
+          ) : (
+            <>
+              {smash ? (
+                <>
+                  <Flame size={16} fill="currentColor" />
+                  {smash.replay ? 'Replay' : 'One swing. Wreck the room!'}
+                  <small>
+                    {smash.replay ? 'Watch the shot' : 'Drag to aim · Pull down to hit'}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <Flag size={14} fill="currentColor" /> {hole.cupName}
+                  <small>
+                    {[
+                      'Drag to aim · Pull down to hit',
+                      'Go easy on the final putt',
+                      'Land on the kitchen island',
+                    ][holeIndex] ?? hole.subtitle}
+                  </small>
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
       <div className="status">
-        <div className="hud-box radar">
-          <div>
-            <Ear size={16} /> Mom <b>{Math.round(noise)}%</b>
+        {smash ? (
+          <div className="hud-box radar">
+            <div>
+              <Trophy size={16} />
+              {smash.opponent ? 'Beat' : 'Best'}
+              <b>{(smash.opponent?.score ?? smash.best).toLocaleString()}</b>
+            </div>
           </div>
-          <div className="noise">
-            <i
-              style={{
-                width: noise + '%',
-                background:
-                  noise >= 70 ? 'var(--red)' : noise >= 35 ? 'var(--gold)' : 'var(--mint)',
-              }}
-            />
+        ) : (
+          <div className="hud-box radar">
+            <div>
+              <Ear size={16} /> Mom <b>{Math.round(noise)}%</b>
+            </div>
+            <div className="noise">
+              <i
+                style={{
+                  width: noise + '%',
+                  background:
+                    noise >= 70 ? 'var(--red)' : noise >= 35 ? 'var(--gold)' : 'var(--mint)',
+                }}
+              />
+            </div>
           </div>
-        </div>
+        )}
         <button
           className="icon-btn"
           aria-label="Game menu"
@@ -124,27 +174,29 @@ export function GameHUD() {
           Damage <b>${bill.toLocaleString()}</b>
         </div>
       </div>
-      <div className="scout">
-        <button
-          className="icon-btn"
-          title="Scout room (Tab)"
-          aria-label="Scout room"
-          aria-pressed={topDownPeek}
-          disabled={ballMoving}
-          onClick={() => setTopDownPeek(!topDownPeek)}
-        >
-          <MapIcon />
-        </button>
-        <button
-          className="icon-btn"
-          title="Aim at cup (C)"
-          aria-label="Aim at cup"
-          disabled={ballMoving}
-          onClick={aimAtCurrentCup}
-        >
-          <Crosshair />
-        </button>
-      </div>
+      {!smash?.replay && (
+        <div className="scout">
+          <button
+            className="icon-btn"
+            title="Scout room (Tab)"
+            aria-label="Scout room"
+            aria-pressed={topDownPeek}
+            disabled={ballMoving}
+            onClick={() => setTopDownPeek(!topDownPeek)}
+          >
+            <MapIcon />
+          </button>
+          <button
+            className="icon-btn"
+            title="Aim at cup (C)"
+            aria-label="Aim at cup"
+            disabled={ballMoving}
+            onClick={aimAtCurrentCup}
+          >
+            <Crosshair />
+          </button>
+        </div>
+      )}
       {inMultiplayer && (
         <div className="crew hud-box">
           <button onClick={() => setActiveModal('lobby')}>
@@ -169,6 +221,7 @@ export function GameHUD() {
             <strong key={tricks.length}>
               {tricks.length}×{' '}
               {smashes >= 2 && tricks.at(-1) === 'Smash' ? 'Chain reaction' : tricks.at(-1)}!
+              {smash && ' +' + tricks.length * 100}
             </strong>
           )}
           {momSubtitle && <p>{momSubtitle}</p>}
@@ -195,23 +248,30 @@ export function GameHUD() {
               <button className="menu-row" onClick={toggleMute}>
                 {muted ? <VolumeX /> : <Volume2 />} Sound {muted ? 'off' : 'on'}
               </button>
-              <button
-                className="menu-row"
-                onClick={() => {
-                  requestResetBall(false, 'Back to previous lie');
-                  resume();
-                }}
-              >
-                <Undo2 /> Reset ball
-              </button>
+              {!smash && (
+                <button
+                  className="menu-row"
+                  onClick={() => {
+                    requestResetBall(false, 'Back to previous lie');
+                    resume();
+                  }}
+                >
+                  <Undo2 /> Reset ball
+                </button>
+              )}
               <button className="menu-row" onClick={restartRound}>
-                <RotateCcw /> Restart round
+                <RotateCcw /> {smash ? 'Try again' : 'Restart round'}
               </button>
               <button
                 className="menu-row"
                 onClick={() => {
                   leaveRoom();
-                  useGameStore.setState({ phase: 'title', paused: false, ready: false });
+                  useGameStore.setState({
+                    phase: 'title',
+                    smash: null,
+                    paused: false,
+                    ready: false,
+                  });
                 }}
               >
                 <Home /> Main menu

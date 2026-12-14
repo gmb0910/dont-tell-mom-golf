@@ -6,8 +6,8 @@ import { HOLES, SWING_ZONES } from './constants';
 import { soundEngine } from '../audio/soundEngine';
 
 function isUiBlockingControls(): boolean {
-  const { ready, paused } = useGameStore.getState();
-  if (!ready || paused || document.querySelector('dialog[open]')) return true;
+  const { ready, paused, smash } = useGameStore.getState();
+  if (!ready || paused || smash?.replay || document.querySelector('dialog[open]')) return true;
   if (useSessionStore.getState().activeModal !== 'none') return true;
   const active = document.activeElement as HTMLElement | null;
   if (!active) return false;
@@ -92,6 +92,12 @@ export function useControls() {
   const aimHoldSecondsRef = useRef(0);
 
   useEffect(() => {
+    // Lock the gesture once the player commits to an axis. An aim swipe
+    // can never fire a shot, even when it ends with a downward flick.
+    let drag: { x: number; y: number; id: number; mode: 'undecided' | 'aim' | 'pull' } | null =
+      null;
+    const pullPower = (pixels: number) =>
+      Math.min(1, Math.max(0, (pixels - 20) / Math.max(100, Math.min(220, innerHeight * 0.23))));
     const startSpaceCharge = () => {
       if (isUiBlockingControls()) return;
       const state = useGameStore.getState();
@@ -110,6 +116,15 @@ export function useControls() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Escape' && useSessionStore.getState().activeModal !== 'none') {
         useSessionStore.getState().setActiveModal('none');
+        return;
+      }
+      if (
+        e.code === 'Escape' &&
+        useGameStore.getState().smash?.replay &&
+        useGameStore.getState().phase === 'playing' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        useGameStore.setState({ paused: true });
         return;
       }
       if (isUiBlockingControls()) return;
@@ -182,7 +197,12 @@ export function useControls() {
         rightDraggingRef.current = true;
         lastMouseRef.current = { x: e.clientX, y: e.clientY };
       } else if (e.button === 0) {
-        // Left-Click + Drag on canvas = Smooth Trackpad/Mouse Aiming (zero accidental shots!)
+        drag = {
+          x: e.clientX,
+          y: e.clientY,
+          id: e.pointerId,
+          mode: state.topDownPeek || state.ballMoving || state.isCharging ? 'aim' : 'undecided',
+        };
         leftDraggingRef.current = true;
         lastMouseRef.current = { x: e.clientX, y: e.clientY };
       }
@@ -192,7 +212,16 @@ export function useControls() {
       if (e.button === 2) {
         rightDraggingRef.current = false;
       } else if (e.button === 0) {
+        if (drag?.id !== e.pointerId) return;
+        const gesture = drag;
+        drag = null;
         leftDraggingRef.current = false;
+        if (gesture.mode === 'pull' && useGameStore.getState().isCharging) {
+          const value = pullPower(e.clientY - gesture.y);
+          if (value < 0.02) return cancelSwingCharge();
+          setManualBarPower(value);
+          releaseUiSwingCharge();
+        }
       }
     };
 
@@ -216,9 +245,32 @@ export function useControls() {
         return;
       }
 
-      if (leftDraggingRef.current) {
+      if (leftDraggingRef.current && drag?.id === e.pointerId) {
+        let aimDx = dx;
+        if (drag.mode === 'undecided') {
+          const x = e.clientX - drag.x,
+            y = e.clientY - drag.y;
+          if (
+            (Math.abs(x) >= 3 && Math.abs(x) > Math.abs(y) * 0.55) ||
+            y < -12 ||
+            state.isCharging
+          ) {
+            drag.mode = 'aim';
+            aimDx = x;
+          } else if (y > 24) {
+            drag.mode = 'pull';
+            startUiSwingCharge(pullPower(y));
+          } else return;
+        }
+        if (drag.mode === 'pull') {
+          if (!state.isCharging) return;
+          const value = pullPower(e.clientY - drag.y);
+          if (value < 0.02) state.setSwingPower(0);
+          else setManualBarPower(value);
+          return;
+        }
         if (!state.ballMoving && !state.isCharging && !state.actNaturalBanner) {
-          state.adjustAim(-dx * 0.0046);
+          state.adjustAim(-aimDx * 0.0046);
         } else if (!state.panicActive) {
           state.adjustOrbit(-dx * 0.005, dy * 0.0034);
         }
@@ -244,13 +296,14 @@ export function useControls() {
     };
 
     const onBlur = () => {
+      drag = null;
       keysRef.current.clear();
       leftDraggingRef.current = false;
       rightDraggingRef.current = false;
 
       manualBarOverride = false;
       chargingSpaceRef.current = false;
-      useGameStore.getState().setCharging(false);
+      cancelSwingCharge();
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -263,7 +316,12 @@ export function useControls() {
     window.addEventListener('blur', onBlur);
 
     const unsubscribe = useGameStore.subscribe((s, prev) => {
-      if ((s.paused && !prev.paused) || s.phase !== prev.phase) onBlur();
+      if (
+        (s.paused && !prev.paused) ||
+        s.phase !== prev.phase ||
+        s.holeResetNonce !== prev.holeResetNonce
+      )
+        onBlur();
     });
     let rafId = 0;
     let lastTime = performance.now();

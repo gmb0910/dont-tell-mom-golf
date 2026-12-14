@@ -393,6 +393,23 @@ class SoundEngine {
     }
   }
 
+  public playCombo(count: number) {
+    const ctx = this.ensureContext();
+    if (!ctx || count < 2) return;
+    const notes = [523, 659, 784, 880, 1047, 1319, 1568];
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = notes[Math.min(notes.length - 1, count - 2)];
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.16, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  }
+
   public playCupSink() {
     const ctx = this.ensureContext();
     if (!ctx) return;

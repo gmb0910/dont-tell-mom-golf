@@ -44,6 +44,30 @@
         "width": 960,
         "height": 640
       }
+    },
+    {
+      "state": "Daily Smash results",
+      "contract": "../src/components/hud/SmashResult.tsx",
+      "viewport": {
+        "width": 940,
+        "height": 630
+      }
+    },
+    {
+      "state": "Daily Smash results",
+      "contract": "../src/components/hud/SmashResult.tsx",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "state": "Course stars",
+      "contract": "../src/components/hud/MomInvoiceModal.tsx",
+      "viewport": {
+        "width": 940,
+        "height": 630
+      }
     }
   ],
   "assets": [

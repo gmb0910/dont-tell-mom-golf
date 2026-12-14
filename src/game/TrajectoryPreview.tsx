@@ -26,8 +26,16 @@ export function TrajectoryPreview() {
   useFrame(({ clock }) => {
     const mesh = dots.current;
     if (!visible || !mesh || !ring.current) return;
-    const { selectedClub, aimYaw, swingPower, isCharging, holeIndex, currentSurface } =
-      useGameStore.getState();
+    const {
+      selectedClub,
+      aimYaw,
+      swingPower,
+      isCharging,
+      holeIndex,
+      smash,
+      lastShot,
+      currentSurface,
+    } = useGameStore.getState();
     // Keep the guide responsive while aiming, but avoid sweeping a stationary
     // path on every render just to pick up the occasional passing obstacle.
     if (
@@ -38,7 +46,9 @@ export function TrajectoryPreview() {
       return;
     previousAim.current = aimYaw;
     lastSample.current = clock.elapsedTime;
-    const shot = computeShotVelocity(selectedClub, isCharging ? swingPower : 0.6, aimYaw);
+    const preview = smash?.replay ?? (smash ? lastShot : null);
+    const power = preview?.club === selectedClub ? preview.power : 0.6;
+    const shot = computeShotVelocity(selectedClub, isCharging ? swingPower : power, aimYaw);
     const pos = liveBallPos.clone();
     ring.current.position.copy(pos);
     ring.current.position.y -= 0.032;

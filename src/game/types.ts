@@ -17,6 +17,7 @@ export type GamePhase =
   | 'title'
   | 'playing'
   | 'hole_complete'
+  | 'smash_complete'
   | 'round_complete';
 
 export type ShotQuality = 'chunk' | 'sweet' | 'skull';

@@ -30,11 +30,22 @@ import { soundEngine } from '../audio/soundEngine';
 const PhysicsStepper: React.FC = () => {
   const { step } = useRapier();
   const debt = useRef(0);
+  const primed = useRef(false);
 
   useFrame((_, rawDelta) => {
     const state = useGameStore.getState();
     if (state.phase !== 'playing' || (state.paused && !useSessionStore.getState().inMultiplayer))
       return;
+    // Give every daily run the same settling time, regardless of how long
+    // the player spends aiming. GolfBall applies pending shots after this hook.
+    if (state.smash && (!state.ballMoving || state.pendingShot)) {
+      if (!primed.current) {
+        for (let i = 0; i < 28; i++) step(STEP);
+        primed.current = true;
+        useGameStore.setState({ ready: true });
+      }
+      return;
+    }
     const clamped = Math.min(rawDelta, 0.12);
     const scaled = clamped * state.timeScale;
     // Drain collision events between ticks so a gate or kicker can change
@@ -43,6 +54,7 @@ const PhysicsStepper: React.FC = () => {
     while (debt.current >= STEP) {
       step(STEP);
       debt.current -= STEP;
+      if (useGameStore.getState().phase !== 'playing') break;
     }
     if (!state.ready && rawDelta > 0) useGameStore.setState({ ready: true });
   });
@@ -85,6 +97,7 @@ const PanicAudioDriver: React.FC = () => {
 export const GameScene: React.FC = () => {
   const holeIndex = useGameStore((s) => s.holeIndex);
   const holeResetNonce = useGameStore((s) => s.holeResetNonce);
+  const finished = useGameStore((s) => s.phase === 'smash_complete');
   const killCamActive = useGameStore((s) => s.killCam.active);
 
   useEffect(() => {
@@ -100,6 +113,7 @@ export const GameScene: React.FC = () => {
 
   return (
     <Canvas
+      frameloop={finished ? 'demand' : 'always'}
       shadows="percentage"
       dpr={[1, 1.25]}
       gl={{

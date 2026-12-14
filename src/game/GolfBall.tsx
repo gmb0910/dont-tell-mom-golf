@@ -23,6 +23,7 @@ import { SurfaceType } from './types';
 
 import {
   BALL_RADIUS,
+  STEP,
   bankVelocity,
   GATES,
   isInsideGate,
@@ -118,6 +119,19 @@ export const GolfBall: React.FC = () => {
       state.phase !== 'playing'
     )
       return;
+    // End one-shot attempts on a simulation tick so frame rate cannot
+    // change how long the ball is still able to score.
+    if (state.smash) {
+      const t = flightTime.current;
+      const v = rb.linvel();
+      const speed = Math.hypot(v.x, v.y, v.z);
+      const slow = (t > 0.38 && speed < 0.16) || (t > 6.5 && speed < 1.1);
+      settleTimerRef.current = slow ? settleTimerRef.current + STEP : 0;
+      if (settleTimerRef.current > 0.22 || t > 12) {
+        state.finishSmash(false);
+        return;
+      }
+    }
     const p = rb.translation();
     const [cx, , cz] = hole.cupPosition;
     if (flightTime.current - rimHit.current < 0.35) {
@@ -234,7 +248,11 @@ export const GolfBall: React.FC = () => {
         state.addNoise(NOISE_VALUES.chunkFloorSlam);
         state.addScuffMark([pos.x, Math.max(0.015, pos.y - BALL_RADIUS + 0.01), pos.z], 'scuff');
         emitImpactBurst([pos.x, pos.y, pos.z], 'chunk', 10);
-        state.addPopup('CHUNK! +5% NOISE', 'amber', 'Left a floor scuff');
+        state.addPopup(
+          state.smash ? 'Chunk! Try more power' : 'CHUNK! +5% NOISE',
+          'amber',
+          'Left a floor scuff',
+        );
       } else if (shot.quality === 'skull') {
         state.addNoise(CLUBS[shot.club].swingNoise + 10);
         emitImpactBurst([pos.x, pos.y, pos.z], 'skull', 14);
@@ -329,7 +347,7 @@ export const GolfBall: React.FC = () => {
     const distY = Math.abs(pos.y - cy);
 
     // Snappy settle detection (plus safety timeout so ball never hangs in motion)
-    if (state.ballMoving && !sunkThisHoleRef.current) {
+    if (!state.smash && state.ballMoving && !sunkThisHoleRef.current) {
       if (flightTime.current > 12) {
         state.requestResetBall(false, 'Stuck! Back to your last lie');
         return;
@@ -395,7 +413,7 @@ export const GolfBall: React.FC = () => {
     const vel = rb?.linvel();
     const pos = rb?.translation();
     const speed = vel ? Math.hypot(vel.x, vel.y, vel.z) : 0;
-    const now = performance.now();
+    const now = state.smash ? 2000 + flightTime.current * 1000 : performance.now();
 
     if (otherData.kind === 'water' || otherData.surface === 'water') {
       soundEngine.playWaterSplash();

@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect, ReactNode } from 'react';
 import {
   Play,
+  Flame,
+  Eye,
+  Star,
   Volume2,
   VolumeX,
   Users,
@@ -9,10 +12,11 @@ import {
   Flag,
   CircleHelp,
   X,
-  ChevronRight,
 } from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
+import { goals } from '../../game/stars';
+import { today, bestFor, readChallenge, dailyRoom } from '../../game/smash';
 import { HOLES } from '../../game/constants';
 
 function Wordmark() {
@@ -122,8 +126,8 @@ export function Rules() {
         <b>Line it up</b> Drag the room or use A / D. Press C to face the cup. Hold Tab to scout.
       </p>
       <p>
-        <b>Take a swing</b> Hold Swing or Space, then release. For precise power, drag the meter.
-        Esc cancels.
+        <b>Take a swing</b> Pull down on the room and release. Slide back up to cancel. Or hold
+        Swing or Space, or drag the power meter. Esc cancels.
       </p>
       <p>
         <b>Go big</b> Switch clubs with 1–4. Bank off a metal tray or smash a stack for a chain
@@ -132,6 +136,10 @@ export function Rules() {
       <p>
         <b>Stick the landing</b> Mint means you’ll hit a ring. Your angle and power decide where you
         land. Roll in gently or drop in from above. Hard shots bounce out.
+      </p>
+      <p>
+        <b>Collect stars</b> Finish at par or better, cause no damage or chain three tricks in one
+        swing. Earn each star on a separate visit or all in one go.
       </p>
       <p>
         <b>Stay out of trouble</b> If Mom hears you, sink the shot or hit F to act natural before
@@ -143,6 +151,7 @@ export function Rules() {
 
 export function TitleOverlay() {
   const phase = useGameStore((s) => s.phase);
+  const stars = useGameStore((s) => s.progress.stars);
   const startGame = useGameStore((s) => s.startGame);
   const startHole = useGameStore((s) => s.startHole);
   const muted = useGameStore((s) => s.muted);
@@ -150,7 +159,22 @@ export function TitleOverlay() {
   const profile = useSessionStore((s) => s.profile);
   const roomCode = useSessionStore((s) => s.roomCode);
   const setActiveModal = useSessionStore((s) => s.setActiveModal);
-  const [sheet, setSheet] = useState<'rules' | 'holes' | null>(null);
+  const [invite, setInvite] = useState(() => readChallenge(location.search));
+  const [sheet, setSheet] = useState<'rules' | 'holes' | 'daily' | null>(invite ? 'daily' : null);
+  const day = invite?.day ?? today();
+  const close = () => {
+    setSheet(null);
+    if (invite) {
+      const url = new URL(location.href);
+      for (const k of ['shot', 'smash', 'hole']) url.searchParams.delete(k);
+      history.replaceState(history.state, '', url);
+      setInvite(null);
+    }
+  };
+  function playDaily(watch = false) {
+    close();
+    useGameStore.getState().startSmash(day, invite ?? undefined, watch ? invite?.shot : undefined);
+  }
   if (phase !== 'title') return null;
 
   return (
@@ -186,6 +210,11 @@ export function TitleOverlay() {
         <button className="arcade play" onClick={startGame}>
           <Play fill="currentColor" /> Play solo
         </button>
+        {!roomCode && (
+          <button className="arcade daily" onClick={() => setSheet('daily')}>
+            <Flame fill="currentColor" /> Daily Smash
+          </button>
+        )}
         <button className="arcade multi" onClick={() => setActiveModal('lobby')}>
           <Users fill="currentColor" />
           {roomCode ? 'Room ' + roomCode : 'Multiplayer'}
@@ -201,33 +230,104 @@ export function TitleOverlay() {
       </div>
       {sheet && (
         <Sheet
-          title={sheet === 'holes' ? 'Hole select' : 'How to play'}
-          close={() => setSheet(null)}
+          title={
+            sheet === 'daily' ? 'Daily Smash' : sheet === 'holes' ? 'Hole select' : 'How to play'
+          }
+          close={close}
         >
-          {sheet === 'rules' ? (
+          {sheet === 'daily' ? (
+            <div className="smash-intro">
+              <div className="smash-cover">
+                <small>
+                  {invite ? 'Friend challenge' : 'Today’s room'} ·{' '}
+                  {new Date(day).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    timeZone: 'UTC',
+                  })}
+                </small>
+                <h3>{HOLES[dailyRoom(day)].name}</h3>
+                {invite ? (
+                  <b>Beat {invite.score.toLocaleString()} points</b>
+                ) : (
+                  bestFor(day) > 0 && <b>Best · {bestFor(day).toLocaleString()} pts</b>
+                )}
+              </div>
+              <p>
+                One swing. Break everything you can. Mom’s out, so take as many tries as you want.
+              </p>
+              <div className="smash-lines">
+                <div>
+                  Every $1 of damage <b>+1 pt</b>
+                </div>
+                <div>
+                  Chained tricks <b>+100, +200, +300…</b>
+                </div>
+                <div>
+                  Sink the ball <b>+1,000</b>
+                </div>
+              </div>
+              <button className="arcade" onClick={() => playDaily()}>
+                <Play fill="currentColor" />
+                {invite ? 'Take challenge' : 'Play daily'}
+              </button>
+              {invite && (
+                <button className="smash-link" onClick={() => playDaily(true)}>
+                  <Eye />
+                  Watch their shot
+                </button>
+              )}
+            </div>
+          ) : sheet === 'rules' ? (
             <Rules />
           ) : (
-            <div className="hole-list">
-              {HOLES.map((h) => (
-                <button
-                  key={h.index}
-                  className="menu-row"
-                  onClick={() => {
-                    setSheet(null);
-                    startHole(h.index);
-                  }}
-                >
-                  <b>{String(h.number).padStart(2, '0')}</b>
-                  <span>
-                    {h.name}
-                    <small>{h.cupName}</small>
-                  </span>
-                  <small>Par {h.par}</small>
-                  <ChevronRight />
-                </button>
-              ))}
-              <p className="course-note">Start at hole 1 to rank. Later starts are practice.</p>
-            </div>
+            <>
+              <div className="star-key">
+                <b>
+                  <Star size={19} fill="currentColor" />
+                  {HOLES.reduce(
+                    (n, h) => n + (stars[h.number]?.filter(Boolean).length ?? 0),
+                    0,
+                  )} / {goals.length * HOLES.length}
+                </b>
+                <span>{goals.join(' · ')}</span>
+              </div>
+              <div className="hole-list">
+                {HOLES.map((h) => (
+                  <button
+                    key={h.index}
+                    className="menu-row"
+                    onClick={() => {
+                      setSheet(null);
+                      startHole(h.index);
+                    }}
+                  >
+                    <b>{String(h.number).padStart(2, '0')}</b>
+                    <span>
+                      {h.name}
+                      <small>{h.cupName}</small>
+                    </span>
+                    <small>
+                      Par {h.par}
+                      <span className="course-stars">
+                        {goals.map((goal, i) => {
+                          const earned = stars[h.number]?.[i];
+                          return (
+                            <Star
+                              key={goal}
+                              aria-label={goal + (earned ? ' achieved' : ' incomplete')}
+                              fill={earned ? 'currentColor' : 'none'}
+                              opacity={earned ? 1 : 0.55}
+                            />
+                          );
+                        })}
+                      </span>
+                    </small>
+                  </button>
+                ))}
+                <p className="course-note">Start at hole 1 to rank. Later starts are practice.</p>
+              </div>
+            </>
           )}
         </Sheet>
       )}

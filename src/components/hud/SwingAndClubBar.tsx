@@ -17,6 +17,8 @@ function fraction(e: PointerEvent<HTMLButtonElement>) {
 export function SwingAndClubBar() {
   const {
     phase,
+    smash,
+    lastShot,
     ready,
     ballMoving,
     isCharging,
@@ -26,7 +28,8 @@ export function SwingAndClubBar() {
     driverConfiscated,
     actNaturalBanner,
   } = useGameStore();
-  if (phase !== 'playing' || !ready || ballMoving || actNaturalBanner) return null;
+  if (smash?.replay || phase !== 'playing' || !ready || ballMoving || actNaturalBanner) return null;
+  const last = lastShot?.club === selectedClub ? Math.round(lastShot.power * 100) : null;
   const power = Math.round(swingPower * 100);
   const hot = swingPower > SWING_ZONES.sweetEnd;
   const hold = (manual: boolean) => ({
@@ -71,9 +74,18 @@ export function SwingAndClubBar() {
         >
           <span>
             {isCharging ? (hot ? 'Rocket!' : power + '% power') : 'Set power'}{' '}
-            <small>{isCharging ? 'Release to hit' : 'Hold Space'}</small>
+            <small>
+              {isCharging
+                ? swingPower === 0
+                  ? 'Cancel'
+                  : 'Release to hit'
+                : last !== null
+                  ? 'Last ' + last + '%'
+                  : 'Drag meter'}
+            </small>
           </span>
           <div>
+            {last !== null && <i className="previous" style={{ left: last + '%' }} />}
             <i style={{ left: power + '%' }} />
           </div>
         </button>

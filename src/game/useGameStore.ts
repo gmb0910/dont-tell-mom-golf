@@ -1,3 +1,14 @@
+import { earnStars, readStars } from './stars';
+import {
+  bestFor,
+  dailyRoom,
+  saveBest,
+  tally,
+  type Challenge,
+  type Shot,
+  type Smash,
+} from './smash';
+import { computeShotVelocity } from './ballistic';
 import { create } from 'zustand';
 import { CLUBS, getGolfScoreTerm, HOLES, NOISE_THRESHOLDS } from './constants';
 import {
@@ -26,11 +37,18 @@ export interface PendingShot {
 
 interface GameState {
   phase: GamePhase;
+  smash: Smash | null;
+  lastShot: Shot | null;
+  startSmash: (day: string, opponent?: Challenge, replay?: Shot) => void;
+  playReplay: () => void;
+  finishSmash: (sunk: boolean) => void;
   ready: boolean;
   paused: boolean;
   tricks: string[];
   bestCombo: number;
-  addTrick: (name:string) => void;
+  holeCombo: number;
+  progress: ReturnType<typeof earnStars>;
+  addTrick: (name: string) => void;
   holeIndex: number;
   strokes: number;
   holeRecords: HoleScoreRecord[];
@@ -122,7 +140,7 @@ interface GameState {
     cost: number,
     noiseAmount: number,
     targetId?: string,
-    fromRemote?: boolean
+    fromRemote?: boolean,
   ) => void;
   addPopup: (text: string, color?: FloatingPopup['color'], subtext?: string) => void;
   addScuffMark: (position: [number, number, number], kind?: 'scuff' | 'dent') => void;
@@ -147,15 +165,73 @@ const initialHole = HOLES[0];
 
 export const useGameStore = create<GameState>((set, get) => ({
   phase: 'title',
+  lastShot: null,
+  smash: null,
+  startSmash: (day, opponent, replay) => {
+    const prev = get();
+    const same = prev.smash?.day === day && prev.phase !== 'title';
+    const prior = same && !prev.smash?.replay ? prev.lastShot : null;
+    const setup = replay ?? prior;
+    const index = dailyRoom(day);
+    get().startHole(index);
+    set({
+      smash: {
+        day,
+        opponent,
+        replay,
+        best: Math.max(bestFor(day), same ? (prev.smash?.best ?? 0) : 0),
+      },
+      lastShot: prior,
+      selectedClub: setup?.club ?? 'iron',
+      aimYaw: setup?.yaw ?? HOLES[index].defaultAimYaw,
+    });
+  },
+  playReplay: () => {
+    const s = get();
+    const input = s.smash?.replay;
+    if (!input || s.phase !== 'playing' || !s.ready || s.paused || s.strokes) return;
+    const { club, power, yaw } = input;
+    const { quality, velocity } = computeShotVelocity(club, power, yaw);
+    s.fireShot({ club, velocity, quality, charge: power, backswingCollision: false });
+  },
+  finishSmash: (sunk) => {
+    const s = get();
+    if (!s.smash || !s.strokes || !s.lastShot || s.phase !== 'playing' || s.smash.result) return;
+    const result = tally(s.damages, s.tricks, sunk);
+    const best = Math.max(s.smash.best, bestFor(s.smash.day));
+    const newBest = !s.smash.replay && result.points > best;
+    if (newBest) {
+      saveBest(s.smash.day, result.points);
+      if (!sunk) soundEngine.playCupSink();
+    }
+    set({
+      phase: 'smash_complete',
+      ballMoving: false,
+      paused: false,
+      isCharging: false,
+      timeScale: 1,
+      killCam: { ...s.killCam, active: false },
+      pendingShot: null,
+      smash: { ...s.smash, result, newBest, best: newBest ? result.points : best },
+    });
+  },
   ready: false,
   paused: false,
   tricks: [],
   bestCombo: 0,
-  addTrick: (name) => set(s => {
-    if (!s.ballMoving || s.phase !== 'playing') return s;
-    const tricks = [...s.tricks, name];
-    return {tricks, bestCombo: Math.max(s.bestCombo,tricks.length)};
-  }),
+  holeCombo: 0,
+  progress: { stars: readStars(), earned: [], newlyEarned: [] },
+  addTrick: (name) =>
+    set((s) => {
+      if (!s.ballMoving || s.phase !== 'playing') return s;
+      const tricks = [...s.tricks, name];
+      soundEngine.playCombo(tricks.length);
+      return {
+        tricks,
+        holeCombo: Math.max(s.holeCombo, tricks.length),
+        bestCombo: Math.max(s.bestCombo, tricks.length),
+      };
+    }),
   holeIndex: 0,
   strokes: 0,
   holeRecords: [],
@@ -220,9 +296,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     const hole = HOLES[clampedIdx];
     set({
       phase: 'playing',
+      lastShot: null,
+      smash: null,
       ready: false,
       paused: false,
       tricks: [],
+      holeCombo: 0,
       topDownPeek: false,
       holeIndex: clampedIdx,
       strokes: 0,
@@ -270,7 +349,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   restartRound: () => {
-    get().startGame();
+    const s = get();
+    if (s.smash) s.startSmash(s.smash.day, s.smash.opponent);
+    else s.startGame();
   },
 
   selectClub: (club) => {
@@ -327,6 +408,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const id = state.shotCounter + 1;
     set({
       shotCounter: id,
+      lastShot: { club: shot.club, power: shot.charge, yaw: state.aimYaw },
       tricks: [],
       strokes: state.strokes + 1,
       lastShotQuality: shot.quality,
@@ -340,7 +422,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   consumePendingShot: () => set({ pendingShot: null }),
 
-  setBallMoving: (moving) => set({ ballMoving: moving }),
+  setBallMoving: (moving) => {
+    if (!moving && get().smash) get().finishSmash(false);
+    else set({ ballMoving: moving });
+  },
   setBallPosition: (pos) => set({ ballPosition: pos }),
   setLastSafePosition: (pos) => set({ lastSafePosition: pos }),
   setCurrentSurface: (surface) =>
@@ -349,6 +434,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   requestResetBall: (penaltyStroke = false, reason?: string) => {
     const state = get();
     if (state.phase !== 'playing') return;
+    if (state.smash) {
+      if (penaltyStroke) state.finishSmash(false);
+      else state.restartRound();
+      return;
+    }
     set({
       strokes: penaltyStroke ? state.strokes + 1 : state.strokes,
       ballMoving: false,
@@ -373,7 +463,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   addNoise: (amount, fromRemote = false) => {
     const state = get();
-    if (state.phase !== 'playing' || amount <= 0) return;
+    if (state.phase !== 'playing' || amount <= 0 || state.smash) return;
 
     const nextNoise = Math.min(100, state.noise + amount);
     let momWarningLevel = state.momWarningLevel;
@@ -428,8 +518,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       nextNoise < NOISE_THRESHOLDS.warn1 - 5
         ? 0
         : nextNoise < NOISE_THRESHOLDS.warn2 - 5
-        ? (Math.min(state.momWarningLevel, 1) as 0 | 1 | 2)
-        : state.momWarningLevel;
+          ? (Math.min(state.momWarningLevel, 1) as 0 | 1 | 2)
+          : state.momWarningLevel;
     set({ noise: nextNoise, momWarningLevel });
   },
 
@@ -535,7 +625,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((s) => ({
       damages: [...s.damages, entry],
     }));
-    state.addPopup(`-$${cost.toLocaleString()} ${itemName}`, 'red');
+    if (state.smash) state.addPopup(`+${cost.toLocaleString()} ${itemName}`, 'green');
+    else state.addPopup(`-$${cost.toLocaleString()} ${itemName}`, 'red');
     state.addNoise(noiseAmount, fromRemote);
     state.triggerCameraShake(cost >= 500 ? 0.85 : 0.45, cost >= 500 ? 'red' : 'white');
     if (targetId) {
@@ -611,8 +702,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   sinkBallInCup: () => {
     const state = get();
+    if (state.smash) return state.finishSmash(true);
     if (state.phase !== 'playing') return;
-
 
     const hole = HOLES[state.holeIndex];
     const holeDamagesCost = state.damages
@@ -635,6 +726,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: isLastHole ? 'round_complete' : 'hole_complete',
       holeRecords: nextRecords,
+      progress: earnStars(state.progress.stars, record, state.holeCombo),
       ballMoving: false,
       panicActive: false,
       panicTimeLeft: 8,
@@ -679,9 +771,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       phase: 'playing',
+      lastShot: null,
+      smash: null,
       ready: false,
       paused: false,
       tricks: [],
+      holeCombo: 0,
       topDownPeek: false,
       holeIndex: nextIdx,
       resetBallNonce: 0,
