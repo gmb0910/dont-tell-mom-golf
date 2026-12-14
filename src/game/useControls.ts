@@ -6,6 +6,8 @@ import { HOLES, SWING_ZONES } from './constants';
 import { soundEngine } from '../audio/soundEngine';
 
 function isUiBlockingControls(): boolean {
+  const { ready, paused } = useGameStore.getState();
+  if (!ready || paused || document.querySelector('dialog[open]')) return true;
   if (useSessionStore.getState().activeModal !== 'none') return true;
   const active = document.activeElement as HTMLElement | null;
   if (!active) return false;
@@ -13,11 +15,10 @@ function isUiBlockingControls(): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
 }
 
-let uiAimDir: -1 | 0 | 1 = 0;
 let manualBarOverride = false;
-
-export function setUiAimDirection(dir: -1 | 0 | 1) {
-  uiAimDir = dir;
+let chargeStart = 0;
+function timedPower() {
+  return Math.min(1, 0.04 + (performance.now() - chargeStart) / 1550);
 }
 
 export function aimAtCurrentCup() {
@@ -44,6 +45,8 @@ export function startUiSwingCharge(initialPower?: number) {
   if (isUiBlockingControls()) return;
   const state = useGameStore.getState();
   if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
+  if (state.isCharging) return;
+  chargeStart = performance.now();
   soundEngine.unlock();
   state.setTopDownPeek(false);
   state.setCharging(true);
@@ -64,10 +67,11 @@ export function setManualBarPower(power: number) {
 }
 
 export function releaseUiSwingCharge() {
-  manualBarOverride = false;
   const state = useGameStore.getState();
   if (!state.isCharging) return;
-  const charge = state.swingPower;
+  if (isUiBlockingControls()) return cancelSwingCharge();
+  const charge = manualBarOverride ? state.swingPower : timedPower();
+  manualBarOverride = false;
   const computed = computeShotVelocity(state.selectedClub, charge, state.aimYaw, false);
   state.fireShot({
     club: state.selectedClub,
@@ -78,21 +82,12 @@ export function releaseUiSwingCharge() {
   });
 }
 
-/**
- * Effortless Trackpad, Mouse, & Keyboard Controls:
- * - Left-Click + Drag on the 3D canvas = Smooth Aiming (ZERO accidental shots!)
- * - Right-Click + Drag (or Q/E) = Orbit Camera around the room
- * - Mouse Scroll Wheel = Fine 2° aim nudges
- * - A/D or Left/Right Arrows (hold Shift = micro-aim), [C] = Face Cup, [Tab] = Top-Down Peek
- * - Shoot via Hold [Space], Hold [SWING] button, or Click & Drag directly on the Power Bar!
- * - [Esc] or Right-Click while charging cancels cleanly
- */
 export function useControls() {
   const keysRef = useRef<Set<string>>(new Set());
   const leftDraggingRef = useRef(false);
   const rightDraggingRef = useRef(false);
   const lastMouseRef = useRef<{ x: number; y: number } | null>(null);
-  const chargeDirRef = useRef<1 | -1>(1);
+
   const chargingSpaceRef = useRef(false);
   const aimHoldSecondsRef = useRef(0);
 
@@ -101,14 +96,9 @@ export function useControls() {
       if (isUiBlockingControls()) return;
       const state = useGameStore.getState();
       if (state.phase !== 'playing' || state.ballMoving || state.actNaturalBanner) return;
-      if (chargingSpaceRef.current) return;
-      soundEngine.unlock();
+      if (chargingSpaceRef.current || state.isCharging) return;
       chargingSpaceRef.current = true;
-      chargeDirRef.current = 1;
-      manualBarOverride = false;
-      state.setTopDownPeek(false);
-      state.setCharging(true);
-      state.setSwingPower(0.04);
+      startUiSwingCharge();
     };
 
     const releaseSpaceCharge = () => {
@@ -118,6 +108,10 @@ export function useControls() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' && useSessionStore.getState().activeModal !== 'none') {
+        useSessionStore.getState().setActiveModal('none');
+        return;
+      }
       if (isUiBlockingControls()) return;
       const code = e.code;
       keysRef.current.add(code);
@@ -132,6 +126,10 @@ export function useControls() {
         return;
       }
 
+      if (code === 'Escape' && !e.repeat) {
+        useGameStore.setState({ paused: true });
+        return;
+      }
       if (code === 'Digit1') state.selectClub('putter');
       else if (code === 'Digit2') state.selectClub('wedge');
       else if (code === 'Digit3') state.selectClub('iron');
@@ -166,10 +164,11 @@ export function useControls() {
       }
     };
 
-    const onMouseDown = (e: MouseEvent) => {
+    const onMouseDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
       const isCanvas = target?.tagName === 'CANVAS';
-      if (!isCanvas) return;
+      if (!isCanvas || isUiBlockingControls() || !e.isPrimary) return;
+      target.setPointerCapture(e.pointerId);
 
       const state = useGameStore.getState();
       if (state.phase !== 'playing') return;
@@ -189,7 +188,7 @@ export function useControls() {
       }
     };
 
-    const onMouseUp = (e: MouseEvent) => {
+    const onMouseUp = (e: PointerEvent) => {
       if (e.button === 2) {
         rightDraggingRef.current = false;
       } else if (e.button === 0) {
@@ -197,7 +196,8 @@ export function useControls() {
       }
     };
 
-    const onMouseMove = (e: MouseEvent) => {
+    const onMouseMove = (e: PointerEvent) => {
+      if (!e.isPrimary || (!leftDraggingRef.current && !rightDraggingRef.current)) return;
       const state = useGameStore.getState();
       if (state.phase !== 'playing') {
         lastMouseRef.current = { x: e.clientX, y: e.clientY };
@@ -209,7 +209,7 @@ export function useControls() {
       const dy = prev ? e.clientY - prev.y : 0;
       lastMouseRef.current = { x: e.clientX, y: e.clientY };
 
-      if (Math.abs(dx) > 120 || Math.abs(dy) > 120) return;
+      if (isUiBlockingControls()) return;
 
       if (rightDraggingRef.current && !state.panicActive) {
         state.adjustOrbit(-dx * 0.0055, dy * 0.0038);
@@ -219,7 +219,6 @@ export function useControls() {
       if (leftDraggingRef.current) {
         if (!state.ballMoving && !state.isCharging && !state.actNaturalBanner) {
           state.adjustAim(-dx * 0.0046);
-          state.adjustOrbit(0, dy * 0.0028);
         } else if (!state.panicActive) {
           state.adjustOrbit(-dx * 0.005, dy * 0.0034);
         }
@@ -231,19 +230,24 @@ export function useControls() {
       const target = e.target as HTMLElement | null;
       if (target?.tagName !== 'CANVAS') return;
       const state = useGameStore.getState();
-      if (state.phase !== 'playing' || state.ballMoving || state.isCharging || state.actNaturalBanner) {
+      if (
+        state.phase !== 'playing' ||
+        state.ballMoving ||
+        state.isCharging ||
+        state.actNaturalBanner
+      ) {
         return;
       }
       e.preventDefault();
       const dir = Math.sign(e.deltaY);
-      state.adjustAim(-dir * 0.036);
+      state.adjustAim(-dir * 0.009);
     };
 
     const onBlur = () => {
       keysRef.current.clear();
       leftDraggingRef.current = false;
       rightDraggingRef.current = false;
-      uiAimDir = 0;
+
       manualBarOverride = false;
       chargingSpaceRef.current = false;
       useGameStore.getState().setCharging(false);
@@ -251,12 +255,16 @@ export function useControls() {
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('mouseup', onMouseUp);
-    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('pointerdown', onMouseDown);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onBlur);
+    window.addEventListener('pointermove', onMouseMove);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('blur', onBlur);
 
+    const unsubscribe = useGameStore.subscribe((s, prev) => {
+      if ((s.paused && !prev.paused) || s.phase !== prev.phase) onBlur();
+    });
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -267,10 +275,15 @@ export function useControls() {
       const state = useGameStore.getState();
       const keys = keysRef.current;
 
-      if (state.phase === 'playing') {
+      if (
+        state.phase === 'playing' &&
+        !state.paused &&
+        state.ready &&
+        useSessionStore.getState().activeModal === 'none'
+      ) {
         if (!state.ballMoving && !state.actNaturalBanner) {
-          const leftHeld = keys.has('KeyA') || keys.has('ArrowLeft') || uiAimDir === 1;
-          const rightHeld = keys.has('KeyD') || keys.has('ArrowRight') || uiAimDir === -1;
+          const leftHeld = keys.has('KeyA') || keys.has('ArrowLeft');
+          const rightHeld = keys.has('KeyD') || keys.has('ArrowRight');
           const fineMode = keys.has('ShiftLeft') || keys.has('ShiftRight');
 
           if (leftHeld || rightHeld) {
@@ -298,20 +311,13 @@ export function useControls() {
 
         if (state.isCharging && !manualBarOverride) {
           const prev = state.swingPower;
-          let next = prev + dt * 0.55 * chargeDirRef.current;
-          if (next >= 1) {
-            next = 1;
-            chargeDirRef.current = -1;
-          } else if (chargeDirRef.current === -1 && next <= SWING_ZONES.chunkEnd) {
-            next = SWING_ZONES.chunkEnd;
-            chargeDirRef.current = 1;
-          }
+          const next = timedPower();
           if (prev < SWING_ZONES.chunkEnd && next >= SWING_ZONES.chunkEnd) {
             soundEngine.playZoneTick('sweet');
           } else if (prev <= SWING_ZONES.sweetEnd && next > SWING_ZONES.sweetEnd) {
             soundEngine.playZoneTick('skull');
           }
-          state.setSwingPower(next);
+          if (prev !== next) state.setSwingPower(next);
         }
       }
 
@@ -321,12 +327,14 @@ export function useControls() {
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      unsubscribe();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('pointerdown', onMouseDown);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onBlur);
+      window.removeEventListener('pointermove', onMouseMove);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('blur', onBlur);
     };

@@ -1,98 +1,112 @@
-import React, { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
+import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
-import { samplePreviewTrajectory } from './ballistic';
-import { CLUBS, SWING_ZONES } from './constants';
+import { computeShotVelocity } from './ballistic';
+import { BALL_RADIUS, GATES, isInsideGate } from './tricks';
+import { liveBallPos } from './liveBall';
 
-export const TrajectoryPreview: React.FC = () => {
-  const phase = useGameStore((s) => s.phase);
-  const ballMoving = useGameStore((s) => s.ballMoving);
-  const ballPosition = useGameStore((s) => s.ballPosition);
-  const selectedClub = useGameStore((s) => s.selectedClub);
-  const aimYaw = useGameStore((s) => s.aimYaw);
-  const isCharging = useGameStore((s) => s.isCharging);
-  const swingPower = useGameStore((s) => s.swingPower);
-  const actNaturalBanner = useGameStore((s) => s.actNaturalBanner);
+const count = 36;
+const identity = new THREE.Quaternion();
 
-  const visible = phase === 'playing' && !ballMoving && !actNaturalBanner;
-
-  // When idle, preview a clean 60% medium swing; while charging, expand/shrink smoothly in real time!
-  const previewCharge = isCharging ? Math.max(0.06, swingPower) : 0.54;
-
-  const points = useMemo(() => {
-    if (!visible) return [];
-    return samplePreviewTrajectory(ballPosition, selectedClub, aimYaw, previewCharge, 10);
-  }, [visible, ballPosition, selectedClub, aimYaw, previewCharge]);
-
-  if (!visible) return null;
-
-  let dotColor = CLUBS[selectedClub].color;
-  if (isCharging) {
-    if (swingPower < SWING_ZONES.chunkEnd) dotColor = '#f59e0b';
-    else if (swingPower <= SWING_ZONES.sweetEnd) dotColor = '#22c55e';
-    else dotColor = '#ef4444';
-  }
-
-  const groundY = Math.max(0.015, ballPosition[1] - 0.052);
-  const fwdX = -Math.sin(aimYaw);
-  const fwdZ = -Math.cos(aimYaw);
-
-  return (
-    <group>
-      {/* Aim ring around ball */}
-      <mesh
-        position={[ballPosition[0], ballPosition[1] - 0.04, ballPosition[2]]}
-        rotation={[-Math.PI / 2, 0, aimYaw]}
-      >
-        <ringGeometry args={[0.14, 0.18, 24]} />
-        <meshBasicMaterial color={dotColor} transparent opacity={0.9} />
-      </mesh>
-
-      {/* Directional aiming chevron ahead of ball */}
-      <mesh
-        position={[ballPosition[0] + fwdX * 0.28, ballPosition[1] - 0.036, ballPosition[2] + fwdZ * 0.28]}
-        rotation={[-Math.PI / 2, 0, aimYaw]}
-      >
-        <coneGeometry args={[0.06, 0.13, 3]} />
-        <meshBasicMaterial color={dotColor} transparent opacity={0.95} />
-      </mesh>
-
-      {/* Subtle Ground Aim Sightline Dashes (~3.6m) so horizontal alignment is crystal-clear */}
-      {[0.65, 1.15, 1.65, 2.15, 2.65, 3.15, 3.65].map((dist, idx) => (
-        <mesh
-          key={`guide-${idx}`}
-          position={[ballPosition[0] + fwdX * dist, groundY, ballPosition[2] + fwdZ * dist]}
-          rotation={[-Math.PI / 2, 0, aimYaw]}
-        >
-          <planeGeometry args={[0.032, 0.22]} />
-          <meshBasicMaterial
-            color="#ffffff"
-            transparent
-            opacity={Math.max(0.14, 0.58 - idx * 0.07)}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-
-      {/* Short 20% dotted 3D trajectory arc + grounded floor shadow dots */}
-      {points.map((pt, idx) => {
-        const scale = 1 - idx * 0.06;
-        const opacity = 0.96 - idx * 0.065;
-        const heightDelta = pt[1] - groundY;
-        return (
-          <React.Fragment key={idx}>
-            <mesh position={pt}>
-              <sphereGeometry args={[0.038 * scale, 10, 10]} />
-              <meshBasicMaterial color={dotColor} transparent opacity={opacity} />
-            </mesh>
-            {heightDelta > 0.08 && (
-              <mesh position={[pt[0], groundY, pt[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[0.028 * scale, 10]} />
-                <meshBasicMaterial color="#0f172a" transparent opacity={opacity * 0.35} />
-              </mesh>
-            )}
-          </React.Fragment>
-        );
-      })}
-    </group>
+export function TrajectoryPreview() {
+  const { world, rapier } = useRapier();
+  const dots = useRef<THREE.InstancedMesh>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const visible = useGameStore(
+    (s) => s.phase === 'playing' && !s.ballMoving && !s.actNaturalBanner,
   );
-};
+  const sphere = useMemo(() => new rapier.Ball(BALL_RADIUS * 0.86), [rapier]);
+  const lastSample = useRef(-Infinity);
+  const previousAim = useRef(NaN);
+  const matrix = useMemo(() => new THREE.Matrix4(), []);
+  const color = useMemo(() => new THREE.Color(), []);
+
+  useFrame(({ clock }) => {
+    const mesh = dots.current;
+    if (!visible || !mesh || !ring.current) return;
+    const { selectedClub, aimYaw, swingPower, isCharging, holeIndex, currentSurface } =
+      useGameStore.getState();
+    // Keep the guide responsive while aiming, but avoid sweeping a stationary
+    // path on every render just to pick up the occasional passing obstacle.
+    if (
+      !isCharging &&
+      previousAim.current === aimYaw &&
+      clock.elapsedTime - lastSample.current < 0.08
+    )
+      return;
+    previousAim.current = aimYaw;
+    lastSample.current = clock.elapsedTime;
+    const shot = computeShotVelocity(selectedClub, isCharging ? swingPower : 0.6, aimYaw);
+    const pos = liveBallPos.clone();
+    ring.current.position.copy(pos);
+    ring.current.position.y -= 0.032;
+    const velocity = new THREE.Vector3(...shot.velocity);
+    const rolling = velocity.y === 0;
+    const gate = GATES[holeIndex];
+    const dt = Math.min(0.067, 0.23 / Math.max(shot.speed, 0.01));
+    let bank = false;
+    let through = false;
+    mesh.count = 0;
+    // Sweep the path up to the first obstacle. Show one reflected wall bank;
+    // moving objects are sampled at their current locations.
+    for (let i = 0; i < count; i++) {
+      if (rolling) {
+        const drag = currentSurface === 'carpet' ? 0.88 : 0.34;
+        const speed = velocity.length();
+        if (speed < 0.3) break;
+        velocity.multiplyScalar(Math.max(0, 1 - (drag + 0.95 / speed) * dt));
+      } else velocity.y -= 4.905 * dt;
+      const hit = world.castShape(
+        pos,
+        identity,
+        velocity,
+        sphere,
+        0,
+        dt,
+        false,
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
+      );
+      pos.addScaledVector(velocity, hit?.time_of_impact ?? dt);
+      if (!rolling) velocity.y -= 4.905 * dt;
+      let end = false;
+      if (hit) {
+        const kind = (hit.collider.parent()?.userData as { kind?: string })?.kind;
+        if (!bank && kind === 'wall') {
+          const n = hit.normal1;
+          const normal = new THREE.Vector3(n.x, n.y, n.z);
+          velocity.addScaledVector(normal, -1.77 * velocity.dot(normal));
+          pos.addScaledVector(velocity, 0.003);
+          bank = true;
+        } else {
+          through = !!gate && kind === 'gate' && velocity.z < 0 && isInsideGate(pos, gate);
+          end = true;
+        }
+      }
+      const radius = end ? 0.075 : 0.033;
+      matrix.makeScale(radius, radius, radius).setPosition(pos);
+      mesh.setMatrixAt(mesh.count++, matrix);
+      if (end) break;
+    }
+    color.set(
+      through ? '#14ffd5' : shot.quality === 'skull' ? '#ff542b' : bank ? '#6befff' : '#fff8cf',
+    );
+    (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
+    (ring.current.material as THREE.MeshBasicMaterial).color.copy(color);
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  if (!visible) return null;
+  return (
+    <>
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.135, 0.158, 48]} />
+        <meshBasicMaterial toneMapped={false} />
+      </mesh>
+      <instancedMesh ref={dots} args={[undefined, undefined, count]} frustumCulled={false}>
+        <sphereGeometry args={[1, 8, 8]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+    </>
+  );
+}

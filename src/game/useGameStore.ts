@@ -26,6 +26,11 @@ export interface PendingShot {
 
 interface GameState {
   phase: GamePhase;
+  ready: boolean;
+  paused: boolean;
+  tricks: string[];
+  bestCombo: number;
+  addTrick: (name:string) => void;
   holeIndex: number;
   strokes: number;
   holeRecords: HoleScoreRecord[];
@@ -142,6 +147,15 @@ const initialHole = HOLES[0];
 
 export const useGameStore = create<GameState>((set, get) => ({
   phase: 'title',
+  ready: false,
+  paused: false,
+  tricks: [],
+  bestCombo: 0,
+  addTrick: (name) => set(s => {
+    if (!s.ballMoving || s.phase !== 'playing') return s;
+    const tricks = [...s.tricks, name];
+    return {tricks, bestCombo: Math.max(s.bestCombo,tricks.length)};
+  }),
   holeIndex: 0,
   strokes: 0,
   holeRecords: [],
@@ -206,9 +220,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     const hole = HOLES[clampedIdx];
     set({
       phase: 'playing',
+      ready: false,
+      paused: false,
+      tricks: [],
+      topDownPeek: false,
       holeIndex: clampedIdx,
       strokes: 0,
       holeRecords: [],
+      bestCombo: 0,
+      resetBallNonce: 0,
       selectedClub: 'iron',
       driverConfiscated: false,
       aimYaw: hole.defaultAimYaw,
@@ -307,6 +327,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const id = state.shotCounter + 1;
     set({
       shotCounter: id,
+      tricks: [],
       strokes: state.strokes + 1,
       lastShotQuality: shot.quality,
       pendingShot: { ...shot, id },
@@ -501,6 +522,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (targetId && state.brokenIds[targetId]) return;
     if (targetId) {
+      if (!fromRemote) state.addTrick('Smash');
       state.markTargetBroken(targetId);
     }
     const entry: DamageEntry = {
@@ -526,8 +548,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   addPopup: (text, color = 'red', subtext) => {
     const id = nextUid('pop');
-    const xPercent = 42 + Math.random() * 16;
-    const yPercent = 28 + Math.random() * 12;
+    const xPercent = 50;
+    const yPercent = 33;
     set((s) => ({
       popups: [...s.popups.slice(-5), { id, text, subtext, color, xPercent, yPercent }],
     }));
@@ -590,7 +612,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   sinkBallInCup: () => {
     const state = get();
     if (state.phase !== 'playing') return;
-    soundEngine.playCupSink();
+
 
     const hole = HOLES[state.holeIndex];
     const holeDamagesCost = state.damages
@@ -657,7 +679,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       phase: 'playing',
+      ready: false,
+      paused: false,
+      tricks: [],
+      topDownPeek: false,
       holeIndex: nextIdx,
+      resetBallNonce: 0,
       strokes: 0,
       selectedClub: safeClub,
       aimYaw: hole.defaultAimYaw,

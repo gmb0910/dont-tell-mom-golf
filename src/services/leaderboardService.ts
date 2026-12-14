@@ -1,3 +1,4 @@
+import { COURSE_PAR, HOLES } from '../game/constants';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { DamageEntry, HoleScoreRecord } from '../game/types';
 import { PlayerProfile, saveGuestProfile } from './authService';
@@ -19,72 +20,6 @@ export interface LeaderboardEntry {
 }
 
 const LOCAL_RESULTS_KEY = 'dtmg_local_rounds_v1';
-
-const SEEDED_HOUSE_BENCHMARKS: LeaderboardEntry[] = [
-  {
-    id: 'seed-1',
-    userId: null,
-    playerName: 'SneakyTimmy',
-    ballColor: '#4ade80',
-    mode: 'solo',
-    roomCode: null,
-    totalStrokes: 11,
-    totalPar: 12,
-    totalDamages: 0,
-    rankGrade: 'S',
-    holeScores: [
-      { holeNumber: 1, holeName: 'The Bedroom', par: 3, strokes: 3, damagesCost: 0, heroPlay: false },
-      { holeNumber: 2, holeName: 'The Living Room', par: 4, strokes: 3, damagesCost: 0, heroPlay: false },
-      { holeNumber: 3, holeName: 'Hallway to Kitchen Island', par: 5, strokes: 5, damagesCost: 0, heroPlay: false },
-    ],
-    damagesLog: [],
-    createdAt: '2026-12-01T18:00:00.000Z',
-  },
-  {
-    id: 'seed-2',
-    userId: null,
-    playerName: 'DriverInBedroom',
-    ballColor: '#fb7185',
-    mode: 'multiplayer',
-    roomCode: 'MOM-9001',
-    totalStrokes: 16,
-    totalPar: 12,
-    totalDamages: 3980,
-    rankGrade: 'F',
-    holeScores: [
-      { holeNumber: 1, holeName: 'The Bedroom', par: 3, strokes: 5, damagesCost: 2050, heroPlay: true },
-      { holeNumber: 2, holeName: 'The Living Room', par: 4, strokes: 5, damagesCost: 1250, heroPlay: false },
-      { holeNumber: 3, holeName: 'Hallway to Kitchen Island', par: 5, strokes: 6, damagesCost: 680, heroPlay: false },
-    ],
-    damagesLog: [
-      { id: 's-1', holeIndex: 0, itemName: '65" OLED TV', cost: 1400, timestamp: 1 },
-      { id: 's-2', holeIndex: 0, itemName: 'Bedroom Window', cost: 650, timestamp: 2 },
-      { id: 's-3', holeIndex: 1, itemName: 'Glass Fish Tank', cost: 900, timestamp: 3 },
-      { id: 's-4', holeIndex: 1, itemName: "Mom's Porcelain Vase", cost: 350, timestamp: 4 },
-      { id: 's-5', holeIndex: 2, itemName: 'Kitchen Window', cost: 700, timestamp: 5 },
-    ],
-    createdAt: '2026-12-04T21:15:00.000Z',
-  },
-  {
-    id: 'seed-3',
-    userId: null,
-    playerName: 'BankShotBella',
-    ballColor: '#38bdf8',
-    mode: 'solo',
-    roomCode: null,
-    totalStrokes: 12,
-    totalPar: 12,
-    totalDamages: 120,
-    rankGrade: 'A',
-    holeScores: [
-      { holeNumber: 1, holeName: 'The Bedroom', par: 3, strokes: 3, damagesCost: 120, heroPlay: false },
-      { holeNumber: 2, holeName: 'The Living Room', par: 4, strokes: 4, damagesCost: 0, heroPlay: false },
-      { holeNumber: 3, holeName: 'Hallway to Kitchen Island', par: 5, strokes: 5, damagesCost: 0, heroPlay: false },
-    ],
-    damagesLog: [{ id: 's-6', holeIndex: 0, itemName: 'Desk Lamp', cost: 120, timestamp: 6 }],
-    createdAt: '2026-12-06T14:30:00.000Z',
-  },
-];
 
 function loadLocalRounds(): LeaderboardEntry[] {
   try {
@@ -178,7 +113,7 @@ export async function submitRoundResult(params: {
         ball_color: profile.ballColor,
         mode,
         room_code: roomCode,
-        total_strokes: Math.max(3, Math.min(300, totalStrokes)),
+        total_strokes: Math.max(HOLES.length, Math.min(300, totalStrokes)),
         total_par: totalPar,
         total_damages: totalDamages,
         rank_grade: rankGrade,
@@ -265,12 +200,14 @@ export async function fetchLeaderboards(profile: PlayerProfile): Promise<{
         supabase
           .from('round_results')
           .select('*')
+          .eq('total_par', COURSE_PAR)
           .order('total_strokes', { ascending: true })
           .order('total_damages', { ascending: true })
           .limit(20),
         supabase
           .from('round_results')
           .select('*')
+          .eq('total_par', COURSE_PAR)
           .order('total_damages', { ascending: false })
           .order('total_strokes', { ascending: true })
           .limit(20),
@@ -290,9 +227,7 @@ export async function fetchLeaderboards(profile: PlayerProfile): Promise<{
           bestGolfers: (bestRes.data || []).map((r) => mapRow(r as RawRow)),
           mostChaos: (chaosRes.data || []).map((r) => mapRow(r as RawRow)),
           myReceipts:
-            !profile.isGuest && mineRes.data
-              ? (mineRes.data as RawRow[]).map(mapRow)
-              : localMine,
+            !profile.isGuest && mineRes.data ? (mineRes.data as RawRow[]).map(mapRow) : localMine,
         };
       }
     } catch {
@@ -300,7 +235,9 @@ export async function fetchLeaderboards(profile: PlayerProfile): Promise<{
     }
   }
 
-  const combined = [...localMine, ...SEEDED_HOUSE_BENCHMARKS];
+  const combined = localMine.filter(
+    (row) => row.holeScores?.length === HOLES.length && row.totalPar === COURSE_PAR,
+  );
   const bestGolfers = [...combined]
     .sort((a, b) => a.totalStrokes - b.totalStrokes || a.totalDamages - b.totalDamages)
     .slice(0, 20);

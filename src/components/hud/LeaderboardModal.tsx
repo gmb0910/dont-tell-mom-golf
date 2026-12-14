@@ -29,7 +29,7 @@ export const LeaderboardModal: React.FC = () => {
     tab === 'best' ? bestGolfers : tab === 'chaos' ? mostChaos : myReceipts;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div role="dialog" aria-modal="true" className="utility fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-2xl bg-slate-900 border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-950/70 border-b border-white/10 flex items-center justify-between">
@@ -45,12 +45,12 @@ export const LeaderboardModal: React.FC = () => {
                 {leaderboardSource === 'cloud' ? (
                   <>
                     <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-                    Supabase Global Cloud Leaderboard
+                    Global rankings
                   </>
                 ) : (
                   <>
                     <HardDrive className="w-3.5 h-3.5 text-sky-400" />
-                    Local Device Leaderboard + House Benchmarks
+                    Nine-hole rankings on this device
                   </>
                 )}
               </div>
@@ -66,7 +66,7 @@ export const LeaderboardModal: React.FC = () => {
               <RefreshCw className={`w-4 h-4 ${leaderboardLoading ? 'animate-spin' : ''}`} />
             </button>
             <button
-              onClick={() => setActiveModal('none')}
+              aria-label="Close" onClick={() => setActiveModal('none')}
               className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -115,7 +115,7 @@ export const LeaderboardModal: React.FC = () => {
         <div className="p-6 max-h-[60vh] overflow-y-auto space-y-2">
           {rows.length === 0 ? (
             <div className="text-center py-10 text-sm text-slate-400">
-              No completed 3-hole rounds recorded here yet. Finish a round to print your first receipt!
+              No completed nine-hole rounds recorded here yet. Finish a round to print your first receipt!
             </div>
           ) : (
             rows.map((row, idx) => {
@@ -150,7 +150,7 @@ export const LeaderboardModal: React.FC = () => {
                           )}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {new Date(row.createdAt).toLocaleDateString()}
+                          {new Date(row.createdAt).toLocaleDateString()} · {row.holeScores.length} holes
                         </div>
                       </div>
                     </div>

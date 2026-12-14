@@ -8,7 +8,7 @@ export const CLUBS: Record<ClubId, ClubConfig> = {
     shortName: 'PUTT',
     tagline: 'Zero loft · Whisper-quiet',
     loftDeg: 0,
-    maxSpeed: 10.2,
+    maxSpeed: 8.2,
     swingNoise: 1.5,
     color: '#38bdf8',
   },
@@ -53,7 +53,7 @@ export const CLUB_ORDER: ClubId[] = ['putter', 'wedge', 'iron', 'driver'];
 // Hold-and-Snap Swing Meter Zones (0 to 1)
 export const SWING_ZONES = {
   chunkEnd: 0.16, // 0..0.16 -> Early accidental tap / Chunk
-  sweetEnd: 0.80, // 0.16..0.80 -> Wide linear Green Sweet Spot (20%..100% power)
+  sweetEnd: 0.8, // 0.16..0.80 -> Wide linear Green Sweet Spot (20%..100% power)
   // 0.80..1.0 -> Red Skull Zone (140% low-loft rocket)
 };
 
@@ -77,6 +77,10 @@ export const NOISE_VALUES = {
   driverBackswing: 30,
 };
 
+const downstairs = {
+  ceilingHeight: 3.9,
+  bounds: { minX: -5, maxX: 5, minZ: -6, maxZ: 6, minY: -2 },
+};
 export const HOLES: HoleMeta[] = [
   {
     index: 0,
@@ -86,7 +90,7 @@ export const HOLES: HoleMeta[] = [
     par: 3,
     defaultSurface: 'carpet',
     teePosition: [0.15, 0.14, 3.45],
-    defaultAimYaw: 0.12,
+    defaultAimYaw: 0.21,
     cupPosition: [-1.45, 0.25, -3.75],
     cupName: 'Laundry Hamper',
     ceilingHeight: 2.6,
@@ -100,7 +104,7 @@ export const HOLES: HoleMeta[] = [
     par: 4,
     defaultSurface: 'hardwood',
     teePosition: [-3.15, 0.14, 4.15],
-    defaultAimYaw: -0.52,
+    defaultAimYaw: -0.48,
     cupPosition: [3.45, 0.08, -4.35],
     cupName: 'Taped Solo Cup',
     ceilingHeight: 3.2,
@@ -109,20 +113,104 @@ export const HOLES: HoleMeta[] = [
   {
     index: 2,
     number: 3,
-    name: 'Hallway to Kitchen Island',
+    name: 'The Kitchen',
     subtitle: 'Plinko Stairs · Dog Bowl · Kitchen Roomba · Frying Pan',
     par: 5,
     defaultSurface: 'hardwood',
     teePosition: [0.0, 3.14, 6.45],
-    defaultAimYaw: 0.0,
+    defaultAimYaw: -0.21,
     cupPosition: [1.65, 1.04, -6.1],
     cupName: 'Kitchen Stock Pot',
     ceilingHeight: 5.5,
     bounds: { minX: -5.0, maxX: 5.0, minZ: -9.2, maxZ: 8.2, minY: -2 },
   },
+  {
+    ...downstairs,
+    index: 3,
+    number: 4,
+    name: 'Laundry Day',
+    par: 3,
+    subtitle: 'Cut left of the spinning dryer',
+    defaultSurface: 'tile',
+    teePosition: [2, 0.14, 4],
+    defaultAimYaw: 0.38,
+    cupPosition: [2.3, 0.18, -4.5],
+    cupName: 'Soap Bucket',
+  },
+  {
+    ...downstairs,
+    index: 4,
+    number: 5,
+    name: 'Band Practice',
+    par: 4,
+    subtitle: 'Hit the red drum for a solo',
+    defaultSurface: 'hardwood',
+    teePosition: [-2.5, 0.14, 4],
+    defaultAimYaw: -0.48,
+    cupPosition: [2.7, 0.18, -4.4],
+    cupName: 'Bass Drum',
+  },
+  {
+    ...downstairs,
+    index: 5,
+    number: 6,
+    name: 'The Sunroom',
+    par: 4,
+    subtitle: 'Lob over the koi pond',
+    defaultSurface: 'tile',
+    teePosition: [-2.1, 0.14, 4],
+    defaultAimYaw: -0.35,
+    cupPosition: [-2.4, 0.22, -4.4],
+    cupName: 'Flower Pot',
+  },
+  {
+    ...downstairs,
+    index: 6,
+    number: 7,
+    name: 'Pit Stop',
+    par: 4,
+    subtitle: 'Putt up the launch ramp',
+    defaultSurface: 'tile',
+    teePosition: [1.4, 0.14, 4],
+    defaultAimYaw: 0.18,
+    cupPosition: [-2.8, 0.15, -4.3],
+    cupName: 'Oil Pan',
+  },
+  {
+    ...downstairs,
+    index: 7,
+    number: 8,
+    name: 'Space Camp',
+    par: 5,
+    subtitle: 'Dodge the orbiting planets',
+    defaultSurface: 'carpet',
+    teePosition: [-1.8, 0.14, 4],
+    defaultAimYaw: -0.45,
+    cupPosition: [2.8, 0.26, -4.4],
+    cupName: 'Moon Crater',
+  },
+  {
+    ...downstairs,
+    index: 8,
+    number: 9,
+    name: 'The Attic',
+    par: 5,
+    subtitle: 'Time the pendulum, then shoot',
+    defaultSurface: 'hardwood',
+    teePosition: [0, 0.14, 4],
+    defaultAimYaw: 0,
+    cupPosition: [0, 0.23, -4.8],
+    cupName: 'Treasure Chest',
+  },
 ];
 
-export function computeRank(totalStrokes: number, totalPar: number, totalDamages: number): RankResult {
+export const COURSE_PAR = HOLES.reduce((sum, hole) => sum + hole.par, 0);
+
+export function computeRank(
+  totalStrokes: number,
+  totalPar: number,
+  totalDamages: number,
+): RankResult {
   if (totalDamages >= 1500) {
     return {
       grade: 'F',
@@ -191,7 +279,10 @@ export const SURFACE_META: Record<
   },
 };
 
-export function getGolfScoreTerm(strokes: number, par: number): {
+export function getGolfScoreTerm(
+  strokes: number,
+  par: number,
+): {
   label: string;
   color: 'green' | 'amber' | 'red';
 } {
@@ -205,4 +296,3 @@ export function getGolfScoreTerm(strokes: number, par: number): {
   if (diff === 2) return { label: 'DOUBLE BOGEY (+2)', color: 'amber' };
   return { label: `+${diff} OVER PAR`, color: 'red' };
 }
-

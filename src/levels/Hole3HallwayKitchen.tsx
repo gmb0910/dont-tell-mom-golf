@@ -1,5 +1,6 @@
+import { RampArrows } from './TrickGate';
 import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useBeforePhysicsStep } from '@react-three/rapier';
 import { CuboidCollider, CylinderCollider, RapierRigidBody, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { DestructibleProp } from '../game/DestructibleProp';
@@ -44,8 +45,8 @@ export const Hole3HallwayKitchen: React.FC = () => {
       hallwayRug: getHallwayRugTexture(),
       marble: getMarbleTexture(),
       wicker: getWickerTexture(),
-      wallHall: getWainscotWallTexture('#f3e7c6', '#eaddb5', '#f8fafc'),
-      wallKitchen: getWainscotWallTexture('#dceee5', '#e8f5ee', '#f8fafc'),
+      wallHall: getWainscotWallTexture('#2c7985', '#66b7ae', '#efb96b'),
+      wallKitchen: getWainscotWallTexture('#e29559', '#ffe5a5', '#428587'),
       windowView: getWindowViewTexture(),
       cardboard: getCardboardTexture(),
       art: getPosterTexture(),
@@ -53,9 +54,8 @@ export const Hole3HallwayKitchen: React.FC = () => {
     []
   );
 
-  useFrame((_, rawDelta) => {
-    const timeScale = useGameStore.getState().timeScale;
-    const dt = Math.min(rawDelta, 0.05) * timeScale;
+  useBeforePhysicsStep(world => {
+    const dt = world.timestep;
     patrolRef.current += dt;
     const t = patrolRef.current;
 
@@ -103,22 +103,6 @@ export const Hole3HallwayKitchen: React.FC = () => {
           <meshStandardMaterial map={textures.hallwayRug} roughness={0.94} />
         </mesh>
       </RigidBody>
-
-      {/* Tee Mat at [0, 3.01, 6.45] */}
-      <group position={[0, 3.01, 6.45]}>
-        <mesh receiveShadow castShadow>
-          <boxGeometry args={[1.04, 0.02, 0.66]} />
-          <meshStandardMaterial color="#15803d" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.012, 0]}>
-          <boxGeometry args={[0.92, 0.004, 0.54]} />
-          <meshStandardMaterial color="#16a34a" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.02, 0]}>
-          <cylinderGeometry args={[0.018, 0.022, 0.028, 10]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.5} />
-        </mesh>
-      </group>
 
       {/* Wainscoted Hallway Bank Walls */}
       <DrywallWall position={[-2.5, 4.3, 5.65]} size={[0.2, 2.6, 5.3]} map={textures.wallHall} />
@@ -247,20 +231,20 @@ export const Hole3HallwayKitchen: React.FC = () => {
       {/* Smooth Playable Sloped Stair Collider */}
       <RigidBody
         type="fixed"
-        position={[0, 1.43, 0.98]}
-        rotation={[0.62, 0, 0]}
+        position={[0, 1.38, 1.0]}
+        rotation={[-0.64, 0, 0]}
         colliders={false}
         userData={{ surface: 'wood', kind: 'stairs' }}
       >
-        <CuboidCollider args={[1.46, 0.12, 2.45]} friction={0.2} restitution={0.5} />
+        <CuboidCollider args={[1.46, 0.12, 2.51]} friction={0.2} restitution={0.5} />
       </RigidBody>
 
       {/* 4 Staggered Angled Shoebox / Toy Plinko Bumpers on Staircase */}
       {[
-        { pos: [-0.76, 2.38, 2.15], rot: [0.62, 0.36, 0] as [number, number, number], col: '#ef4444' },
-        { pos: [0.74, 1.82, 1.45], rot: [0.62, -0.4, 0] as [number, number, number], col: '#3b82f6' },
-        { pos: [-0.68, 1.26, 0.72], rot: [0.62, 0.36, 0] as [number, number, number], col: '#facc15' },
-        { pos: [0.62, 0.72, 0.02], rot: [0.62, -0.34, 0] as [number, number, number], col: '#14b8a6' },
+        { pos: [-0.76, 2.38, 2.15], rot: [-0.64, 0.36, 0] as [number, number, number], col: '#ef4444' },
+        { pos: [0.74, 1.82, 1.45], rot: [-0.64, -0.4, 0] as [number, number, number], col: '#3b82f6' },
+        { pos: [-0.68, 1.26, 0.72], rot: [-0.64, 0.36, 0] as [number, number, number], col: '#facc15' },
+        { pos: [-0.64, 0.72, 0.02], rot: [-0.64, -0.34, 0] as [number, number, number], col: '#14b8a6' },
       ].map((sb, i) => (
         <RigidBody
           key={i}
@@ -283,7 +267,7 @@ export const Hole3HallwayKitchen: React.FC = () => {
           key={i}
           type="fixed"
           position={[gx, 1.72, 1.0]}
-          rotation={[0.62, 0, 0]}
+          rotation={[-0.64, 0, 0]}
           colliders={false}
           userData={{ surface: 'wood' }}
         >
@@ -665,12 +649,13 @@ export const Hole3HallwayKitchen: React.FC = () => {
         ))}
 
         {/* Wooden Butcher-Block Ramp up onto Island */}
+        <group position={[-0.65, 0.46, 1.92]} rotation={[0.46,0,0]}><RampArrows height={.046}/></group>
         <RigidBody
           type="fixed"
           position={[-0.65, 0.46, 1.92]}
           rotation={[0.46, 0, 0]}
           colliders="cuboid"
-          userData={{ surface: 'wood' }}
+          userData={{ surface: 'wood', kind: 'kicker' }}
         >
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.58, 0.08, 2.05]} />

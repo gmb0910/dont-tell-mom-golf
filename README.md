@@ -1,6 +1,6 @@
 # Don't Tell Mom Golf
 
-A chaotic, stylized low-poly 3D indoor golf game where you play a 3-hole round through a house while trying to sink shots, avoid shattering expensive furniture, and not get caught by Mom.
+Play nine holes of comic-book golf through the house. Thread rings, launch off a drum and time a shot past a giant pendulum while keeping Mom asleep. The full course is par 37.
 
 ## Tech Stack
 - **Vite + React 19 + TypeScript + Tailwind CSS v4**
@@ -9,18 +9,27 @@ A chaotic, stylized low-poly 3D indoor golf game where you play a 3-hole round t
 - **Procedural Web Audio API** synthesizer (zero external audio dependencies)
 
 ## Gameplay Features
-- **Aim & Camera:** Move mouse horizontally or press `A`/`D` (Left/Right arrows) to aim with a short 20% dotted flight preview. Hold Right-Click or `Q`/`E` (outside panic mode) to orbit around the room.
-- **Hold-and-Snap Swing:** Hold **Left-Click** or **Space** to charge.
-  - **Chunk (Early Release):** Slams the floor, leaves a scuff mark, adds +5% noise, dribbles weakly.
-  - **Green Sweet Spot:** Clean, accurate shot.
-  - **Red SKULL ZONE (Late Release):** Launches a 140% power low-loft line-drive rocket with horizontal spray.
-- **4-Club Bag (`1`–`4`):** Putter, Lob Wedge, 7-Iron, and the Forbidden **Driver (`4`)** with flashing Low Ceiling Warning and backswing collision hazards.
+- **Aim & Camera** — Drag horizontally or use A/D (hold Shift for fine adjustments). Scroll for small corrections. C faces the cup, Tab scouts the room, and Q/E or right-drag orbits the camera.
+- **Swing** — Hold Space or Swing to charge and release to fire. Drag the power meter for a precise shot. Escape cancels a charge or opens the game menu. R returns to the previous lie.
+- **Clubs** — 1 Putter, 2 Lob Wedge, 3 7-Iron, 4 Driver. Red power launches a 140% rocket. The driver can damage nearby furniture on the backswing.
+- **Trick shots** — Hit yellow chevrons with a rolling ball, thread a gold ring for a shortcut, or bank off the walls. The guide samples the first contact, including one wall reflection. Mint highlights ring entries. Moving obstacles can cross your line after release. The receipt tracks the best combo in your round.
+- **Practice** — Start on a later hole from Hole select. Only full nine-hole rounds enter the rankings. Previous three-hole scores stay in My Receipts. You can also open `?hole=1` through `?hole=9` directly.
 - **Predictive TV Kill-Cam:** Instant multi-step ballistic prediction triggers 0.25x physics slow-mo, a dramatic side-tracking camera, bass swell, and physics shard shattering on High-Value Targets.
 - **Mom Radar & Act Natural Panic Loop:** Noise warnings at 35% and 70%; hitting 100% triggers an 8-second Footsteps Panic countdown with pulsing red edges and rattling doorknobs. Sink the cup for a **Hero Play**, press `F` to **Act Natural** (+2 strokes), or get **Grounded** (+5 strokes & Driver confiscated).
-- **3-Hole Indoor Course:**
-  1. **Hole 1 — The Bedroom (Par 3):** Shag carpet, 8ft ceiling, bunk bed, spinning ceiling fan collider, mini-trampoline booster, Laundry Hamper cup, 65" OLED TV ($1,400), Bedroom Window ($650), Desk Lamp ($120), Framed Poster ($45).
-  2. **Hole 2 — The Living Room (Par 4):** Fast hardwood floor, L-shaped couch bunker, coffee table with Mom's Porcelain Vase ($350), Glass Fish Tank ($900), Fireplace Mantel with Picture Frames ($150), patrolling Roomba, Taped Solo Cup.
-  3. **Hole 3 — Upstairs Hallway to Kitchen Island (Par 5):** Staircase tee, hallway bank walls & banister, Hallway Chandelier ($1,200), tiled kitchen, Dog Water Bowl hazard, elevated Kitchen Island with Frying Pan booster, Stock Pot cup, Kitchen Window ($700), Crystal Wine Glasses ($180).
+- The **indoor course** has nine holes.
+
+  | Hole | Room | Par | Target | Shot idea |
+  | --- | --- | --- | --- | --- |
+  | 1 | The Bedroom | 3 | Laundry hamper | Putt up the ramp and through the ring. |
+  | 2 | The Living Room | 4 | Taped solo cup | Cut across the sofa with the 7-iron. |
+  | 3 | The Kitchen | 5 | Stock pot | Take the stairs or go high past the chandelier. |
+  | 4 | Laundry Day | 3 | Soap bucket | Thread the left ring to bypass the spinning arm. |
+  | 5 | Band Practice | 4 | Bass drum | Hit a red drum to launch a high rebound. |
+  | 6 | The Sunroom | 4 | Flower pot | Lob across the koi pond. A splash costs one extra stroke. |
+  | 7 | Pit Stop | 4 | Oil pan | Line up the launch ramp to clear the tires. |
+  | 8 | Space Camp | 5 | Moon crater | Slip past the orbiting planets or lob through the ring. |
+  | 9 | The Attic | 5 | Treasure chest | Wait for the pendulum to swing away from the center. |
+
 - **Mom's Invoice Thermal Receipt:** Animated line-by-line thermal receipt scorecard with golf score, itemized damages, group standings, and S / A / B / F rank badges.
 - **Sign-In, Profiles & Global Leaderboards:** Instant Guest play with custom display name & golf ball color, plus Supabase Auth (Email/Password, Magic Link, Google OAuth) and Postgres leaderboards (**Best Golfers**, **Most Chaos ($)**, and **My Saved Receipts**).
 - **Live Real-Time Multiplayer Foursomes (2–4 Players):** Create/join `MOM-XXXX` house rooms with shareable `?room=MOM-XXXX` invite links, live 3D colored remote golf balls + nametags, shared destructibles, shared Mom Radar panic, quick emotes, and Group Mom's Invoice receipts. Automatically runs over **Supabase Realtime** when configured or **Local Multi-Tab BroadcastChannel** when running without keys.

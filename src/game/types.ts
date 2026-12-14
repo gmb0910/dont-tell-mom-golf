@@ -78,7 +78,7 @@ export interface KillCamState {
 
 export interface HoleMeta {
   index: number;
-  number: 1 | 2 | 3;
+  number: number;
   name: string;
   subtitle: string;
   par: number;

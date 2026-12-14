@@ -1,3 +1,7 @@
+import { ExtraRooms } from '../levels/ExtraRooms';
+import { Details } from '../levels/Clubhouse';
+import { ComicPrint } from './ComicPrint';
+import { Cutaway } from './Cutaway';
 import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
@@ -5,6 +9,8 @@ import { Physics, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from './useGameStore';
 import { useSessionStore } from './useSessionStore';
+import { TrickGate } from '../levels/TrickGate';
+import { STEP } from './tricks';
 import { GolfBall } from './GolfBall';
 import { BallTrail } from './BallTrail';
 import { ImpactParticles } from './ImpactParticles';
@@ -22,14 +28,22 @@ import { soundEngine } from '../audio/soundEngine';
  */
 const PhysicsStepper: React.FC = () => {
   const { step } = useRapier();
+  const debt = useRef(0);
 
   useFrame((_, rawDelta) => {
     const state = useGameStore.getState();
-    const clamped = Math.min(rawDelta, 0.04);
+    if (state.phase !== 'playing' || (state.paused && !useSessionStore.getState().inMultiplayer))
+      return;
+    const clamped = Math.min(rawDelta, 0.12);
     const scaled = clamped * state.timeScale;
-    if (scaled > 0.0001) {
-      step(scaled);
+    // Drain collision events between ticks so a gate or kicker can change
+    // velocity before the next simulation tick, even on a slow device.
+    debt.current += scaled;
+    while (debt.current >= STEP) {
+      step(STEP);
+      debt.current -= STEP;
     }
+    if (!state.ready && rawDelta > 0) useGameStore.setState({ ready: true });
   });
 
   return null;
@@ -44,7 +58,7 @@ const PanicAudioDriver: React.FC = () => {
 
   useFrame(({ clock }) => {
     const state = useGameStore.getState();
-    if (!state.panicActive || state.phase !== 'playing') {
+    if (state.paused || !state.panicActive || state.phase !== 'playing') {
       nextStepAtRef.current = 0;
       nextRattleAtRef.current = 0;
       return;
@@ -88,12 +102,12 @@ export const GameScene: React.FC = () => {
       shadows="percentage"
       dpr={[1, 1.25]}
       gl={{
-        antialias: true,
+        antialias: false,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.08,
+        toneMappingExposure: 1.05,
       }}
-      camera={{ fov: 62, near: 0.1, far: 70, position: [0, 2.0, 5.6] }}
+      camera={{ fov: 67, near: 0.1, far: 70, position: [0, 2.0, 5.6] }}
       className="w-full h-full block"
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -101,17 +115,17 @@ export const GameScene: React.FC = () => {
       <fog attach="fog" args={[bgColors[holeIndex] || '#fff7ed', 14, 30]} />
 
       {/* Warm sunlit stylized indoor lighting (zero PMREM/pointLight cost) */}
-      <ambientLight intensity={killCamActive ? 0.34 : 0.48} color="#fff8ee" />
-      <hemisphereLight args={['#fffcf2', '#c4a886', 0.85]} />
+      <ambientLight intensity={killCamActive ? 0.2 : 0.32} color="#fff8ee" />
+      <hemisphereLight args={['#ffecc2', '#7499ac', 0.72]} />
 
       {/* Primary sunlit key light streaming through the room window */}
       <directionalLight
-        position={[-5.5, 8.5, 4.5]}
-        intensity={1.65}
-        color="#fff2d1"
+        position={[-7.5, 5.3, -2.0]}
+        intensity={2.25}
+        color="#ffe2a6"
         castShadow
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-bias={-0.0008}
         shadow-normalBias={0.03}
         shadow-camera-near={0.5}
@@ -156,6 +170,8 @@ export const GameScene: React.FC = () => {
         <Physics
           key={`hole-${holeIndex}-${holeResetNonce}`}
           paused={true}
+          timeStep="vary"
+          interpolate={false}
           gravity={[0, -9.81, 0]}
         >
           <PhysicsStepper />
@@ -164,16 +180,20 @@ export const GameScene: React.FC = () => {
           {holeIndex === 0 && <Hole1Bedroom />}
           {holeIndex === 1 && <Hole2LivingRoom />}
           {holeIndex === 2 && <Hole3HallwayKitchen />}
+          {holeIndex >= 3 && <ExtraRooms key={holeIndex} hole={holeIndex} />}
 
+          <Details hole={holeIndex} />
+          <TrickGate hole={holeIndex} />
           <GolfBall />
           <BallTrail />
           <ImpactParticles />
           <RemotePlayers3D />
           <TrajectoryPreview />
+          <CameraRig />
+          <Cutaway />
         </Physics>
       </Suspense>
-
-      <CameraRig />
+      <ComicPrint night={holeIndex === 7} />
     </Canvas>
   );
 };

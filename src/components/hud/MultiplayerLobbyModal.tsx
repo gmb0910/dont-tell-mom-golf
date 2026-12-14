@@ -50,7 +50,7 @@ export const MultiplayerLobbyModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div role="dialog" aria-modal="true" className="utility fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-lg bg-slate-900 border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-950/70 border-b border-white/10 flex items-center justify-between">
@@ -68,7 +68,7 @@ export const MultiplayerLobbyModal: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => setActiveModal('none')}
+            aria-label="Close" onClick={() => setActiveModal('none')}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -85,8 +85,8 @@ export const MultiplayerLobbyModal: React.FC = () => {
                 }`}
               />
               {transport === 'supabase-realtime'
-                ? 'Supabase Realtime Cloud (Cross-Device)'
-                : 'Local Multi-Tab Realtime (Open a 2nd tab with invite link!)'}
+                ? 'Online · Share the invite with friends'
+                : 'Local play · Open the invite in another tab'}
             </span>
           </div>
 
@@ -120,7 +120,7 @@ export const MultiplayerLobbyModal: React.FC = () => {
                     onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
                     placeholder="MOM-4821"
                     maxLength={10}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 font-mono text-sm uppercase tracking-wider text-white focus:outline-none focus:border-violet-400"
+                    className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 font-mono text-sm uppercase tracking-wider text-white focus:outline-none focus:border-violet-400"
                   />
                   <button
                     type="submit"

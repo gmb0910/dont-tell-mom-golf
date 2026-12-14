@@ -14,6 +14,7 @@ interface ReceiptLine {
 
 export const MomInvoiceModal: React.FC = () => {
   const phase = useGameStore((s) => s.phase);
+  const bestCombo = useGameStore(s=>s.bestCombo);
   const holeIndex = useGameStore((s) => s.holeIndex);
   const holeRecords = useGameStore((s) => s.holeRecords);
   const damages = useGameStore((s) => s.damages);
@@ -33,6 +34,7 @@ export const MomInvoiceModal: React.FC = () => {
   const isVisible = phase === 'hole_complete' || phase === 'round_complete';
   const isRoundComplete = phase === 'round_complete';
 
+  const practice = isRoundComplete && holeRecords.length !== HOLES.length;
   const currentHole = HOLES[holeIndex];
   const latestRecord = holeRecords[holeRecords.length - 1];
 
@@ -47,9 +49,9 @@ export const MomInvoiceModal: React.FC = () => {
   }, [holeRecords, isRoundComplete, latestRecord]);
 
   const totalPar = useMemo(() => {
-    if (isRoundComplete) return HOLES.reduce((acc, h) => acc + h.par, 0);
+    if (isRoundComplete) return holeRecords.reduce((acc, h) => acc + h.par, 0);
     return currentHole.par;
-  }, [isRoundComplete, currentHole]);
+  }, [isRoundComplete, currentHole, holeRecords]);
 
   const totalDamagesCost = useMemo(
     () => relevantDamages.reduce((acc, d) => acc + d.cost, 0),
@@ -63,6 +65,7 @@ export const MomInvoiceModal: React.FC = () => {
 
   const lines = useMemo<ReceiptLine[]>(() => {
     const out: ReceiptLine[] = [];
+    if (bestCombo) out.push({id:"tricks",left:"BEST TRICK COMBO",right:bestCombo+"x",emphasis:"good"});
 
     if (isRoundComplete) {
       holeRecords.forEach((r) => {
@@ -114,7 +117,7 @@ export const MomInvoiceModal: React.FC = () => {
     out.push({ id: 'div-2', left: '================================', right: '', emphasis: 'divider' });
     out.push({
       id: 'total-golf',
-      left: isRoundComplete ? '3-HOLE GOLF TOTAL' : 'HOLE SCORE',
+      left: isRoundComplete ? 'ROUND SCORE' : 'HOLE SCORE',
       right: `${totalStrokes} (Par ${totalPar})`,
       emphasis: 'bold',
     });
@@ -126,7 +129,7 @@ export const MomInvoiceModal: React.FC = () => {
     });
 
     return out;
-  }, [isRoundComplete, holeRecords, latestRecord, relevantDamages, totalStrokes, totalPar, totalDamagesCost]);
+  }, [bestCombo, isRoundComplete, holeRecords, latestRecord, relevantDamages, totalStrokes, totalPar, totalDamagesCost]);
 
   // Thermal printer line-by-line reveal animation
   const [visibleCount, setVisibleCount] = useState(0);
@@ -175,7 +178,7 @@ export const MomInvoiceModal: React.FC = () => {
             </h2>
             <div className="text-[11px] text-slate-600 mt-0.5">
               {isRoundComplete
-                ? 'FINAL 3-HOLE ROUND SUMMARY'
+                ? (practice ? 'PRACTICE · UNRANKED' : 'FINAL ROUND SUMMARY')
                 : `HOLE ${currentHole.number} OF ${HOLES.length} · ${currentHole.cupName.toUpperCase()}`}
             </div>
 
@@ -282,7 +285,7 @@ export const MomInvoiceModal: React.FC = () => {
                 <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900/10 text-slate-700 text-[10px] font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                   {lastSavedStatus === 'cloud'
-                    ? 'SAVED TO SUPABASE LEADERBOARD'
+                    ? 'SAVED TO GLOBAL LEADERBOARD'
                     : 'SAVED TO MY RECEIPTS & LOCAL LEADERBOARD'}
                 </div>
               )}
@@ -304,7 +307,7 @@ export const MomInvoiceModal: React.FC = () => {
           )}
 
           {/* Action Buttons */}
-          <div className="mt-5 flex items-center justify-center gap-2.5 font-sans">
+          <div className="receipt-actions mt-5 flex items-center justify-center gap-2.5 font-sans">
             {!isRoundComplete && (
               <button
                 onClick={() => {
@@ -339,6 +342,10 @@ export const MomInvoiceModal: React.FC = () => {
               {isRoundComplete ? 'PLAY AGAIN' : 'RESTART'}
             </button>
           </div>
+          <button className="mt-4 mx-auto block text-sm font-bold underline" onClick={()=>{
+            useSessionStore.getState().leaveRoom();
+            useGameStore.setState({phase:'title',ready:false,paused:false});
+          }}>Main menu</button>
         </div>
       </div>
     </div>

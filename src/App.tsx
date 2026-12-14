@@ -1,5 +1,5 @@
+import { HOLES } from './game/constants';
 import React, { lazy, Suspense, useEffect } from 'react';
-import { GameScene } from './game/GameScene';
 import { useControls } from './game/useControls';
 import { useGameStore } from './game/useGameStore';
 import { useSessionStore } from './game/useSessionStore';
@@ -8,6 +8,8 @@ import { GameHUD } from './components/hud/GameHUD';
 import { SwingAndClubBar } from './components/hud/SwingAndClubBar';
 import { PanicOverlay } from './components/hud/PanicOverlay';
 import { MomInvoiceModal } from './components/hud/MomInvoiceModal';
+
+const GameScene = lazy(() => import('./game/GameScene').then(m => ({ default: m.GameScene })));
 
 // Lazy-load secondary modals to keep initial Vercel bundle lean and fast
 const AuthModal = lazy(() =>
@@ -24,6 +26,7 @@ const LeaderboardModal = lazy(() =>
 
 export function App() {
   useControls();
+  const playing = useGameStore(s => s.phase !== 'title');
   const activeModal = useSessionStore((s) => s.activeModal);
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function App() {
     const holeParam = new URLSearchParams(window.location.search).get('hole');
     if (holeParam) {
       const parsed = Number(holeParam);
-      if (parsed >= 1 && parsed <= 3 && Number.isInteger(parsed)) {
+      if (parsed >= 1 && parsed <= HOLES.length && Number.isInteger(parsed)) {
         useGameStore.getState().startHole(parsed - 1);
       }
     }
@@ -39,7 +42,7 @@ export function App() {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-slate-950">
-      <GameScene />
+      {playing && <Suspense fallback={null}><GameScene /></Suspense>}
       <TitleOverlay />
       <GameHUD />
       <SwingAndClubBar />

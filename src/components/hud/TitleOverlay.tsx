@@ -1,150 +1,232 @@
-import React from 'react';
-import { Play, Volume2, VolumeX, AlertTriangle, Users, Trophy, User } from 'lucide-react';
+import { useState, useRef, useEffect, ReactNode } from 'react';
+import {
+  Play,
+  Volume2,
+  VolumeX,
+  Users,
+  Trophy,
+  UserRound,
+  Flag,
+  CircleHelp,
+  X,
+  ChevronRight,
+} from 'lucide-react';
 import { useGameStore } from '../../game/useGameStore';
 import { useSessionStore } from '../../game/useSessionStore';
 import { HOLES } from '../../game/constants';
 
-export const TitleOverlay: React.FC = () => {
+function Wordmark() {
+  return (
+    <h1 className="wordmark" aria-label="Don't Tell Mom Golf">
+      <svg viewBox="0 0 460 340" aria-hidden="true" strokeLinejoin="round" fill="#fffcef">
+        <defs>
+          <linearGradient id="gold" x2="0" y2="1">
+            <stop stopColor="#fff374" />
+            <stop offset=".52" stopColor="#ffda30" />
+            <stop offset="1" stopColor="#ffab12" />
+          </linearGradient>
+          <g id="letters" textAnchor="middle" letterSpacing="1">
+            <text x="228" y="85" fontSize="86" textLength="350" lengthAdjust="spacingAndGlyphs">
+              DON’T TELL
+            </text>
+            <text x="225" y="227" fontSize="189" textLength="385" lengthAdjust="spacingAndGlyphs">
+              MOM
+            </text>
+            <text x="214" y="323" fontSize="126" textLength="285" lengthAdjust="spacingAndGlyphs">
+              GOLF
+            </text>
+          </g>
+        </defs>
+        <g fill="#ffcf21" stroke="#061c2a" strokeWidth="5">
+          <path d="M33 80 0 62l30 2L6 29l42 24zM400 85l16-41 6 24 29-10z" />
+          <path d="M46 245l8 24 23 5-21 10-4 25-12-21-23-1 18-16z" />
+        </g>
+        <use href="#letters" y="8" stroke="#041925" strokeWidth="20" fill="#041925" />
+        <use href="#letters" stroke="#041925" strokeWidth="20" />
+        <use
+          href="#letters"
+          y="6"
+          fill="#48bdb8"
+          stroke="#041925"
+          strokeWidth="8"
+          paintOrder="stroke"
+        />
+        <use href="#letters" stroke="#041925" strokeWidth="7" paintOrder="stroke" />
+        <text
+          x="225"
+          y="227"
+          textAnchor="middle"
+          fontSize="189"
+          letterSpacing="1"
+          textLength="385"
+          lengthAdjust="spacingAndGlyphs"
+          fill="url(#gold)"
+        >
+          MOM
+        </text>
+        <g stroke="#041925" strokeWidth="6" transform="translate(374 221) rotate(9)">
+          <ellipse cy="107" rx="40" ry="9" fill="#041925" />
+          <rect x="-5" width="10" height="108" rx="5" />
+          <path d="M4 3Q34 -6 70 24L4 47Z" fill="#ff493b" />
+        </g>
+      </svg>
+    </h1>
+  );
+}
+
+export function Sheet({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-label={title}
+      onCancel={close}
+      onClick={(event) => {
+        if (event.target === ref.current) close();
+      }}
+    >
+      <article>
+        <header>
+          <h2>{title}</h2>
+          <button className="icon-btn" aria-label="Close" onClick={close}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </article>
+    </dialog>
+  );
+}
+
+export function Rules() {
+  return (
+    <div className="rules">
+      <p>
+        Sink the ball in nine household targets. Keep the repair bill low or go for maximum chaos.
+      </p>
+      <p>
+        <b>Line it up</b> Drag the room or use A / D. Press C to face the cup. Hold Tab to scout.
+      </p>
+      <p>
+        <b>Take a swing</b> Hold Swing or Space, then release. For precise power, drag the meter.
+        Esc cancels.
+      </p>
+      <p>
+        <b>Go big</b> Switch clubs with 1–4. Thread a gold ring for a shortcut. A mint guide means
+        you’re lined up. Hit a striped ramp, bank off a wall or charge into red for a rocket shot.
+      </p>
+      <p>
+        <b>Stay out of trouble</b> If Mom hears you, sink the shot or hit F to act natural before
+        she arrives.
+      </p>
+    </div>
+  );
+}
+
+export function TitleOverlay() {
   const phase = useGameStore((s) => s.phase);
   const startGame = useGameStore((s) => s.startGame);
   const startHole = useGameStore((s) => s.startHole);
   const muted = useGameStore((s) => s.muted);
   const toggleMute = useGameStore((s) => s.toggleMute);
-
   const profile = useSessionStore((s) => s.profile);
   const roomCode = useSessionStore((s) => s.roomCode);
   const setActiveModal = useSessionStore((s) => s.setActiveModal);
-
+  const [sheet, setSheet] = useState<'rules' | 'holes' | null>(null);
   if (phase !== 'title') return null;
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col items-center justify-between p-6 pointer-events-none bg-gradient-to-b from-slate-950/65 via-slate-950/20 to-slate-950/80">
-      {/* Top Bar */}
-      <div className="w-full max-w-5xl flex items-center justify-between gap-3 pointer-events-auto">
-        <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-950/90 border border-amber-300/40 text-amber-200 text-xs font-bold tracking-wider uppercase">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          3-Hole Indoor Championship · Do Not Wake Mom
-        </div>
-
-        <div className="flex items-center gap-2 ml-auto">
-          <button
-            onClick={() => setActiveModal('leaderboard')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/92 hover:bg-slate-800 border border-white/15 text-xs font-bold text-amber-200 transition cursor-pointer"
-          >
-            <Trophy className="w-3.5 h-3.5 text-amber-300" />
-            Leaderboards
-          </button>
-
-          <button
-            onClick={() => setActiveModal('auth')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/92 hover:bg-slate-800 border border-white/15 text-xs font-bold text-white transition cursor-pointer"
-          >
-            <span
-              className="w-3 h-3 rounded-full border border-white/50"
-              style={{ backgroundColor: profile.ballColor }}
-            />
-            <span className="max-w-[110px] truncate">{profile.displayName}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-sky-300">
-              {profile.isGuest ? 'Sign In' : 'Cloud'}
-            </span>
-          </button>
-
-          <button
-            onClick={toggleMute}
-            className="p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-white/15 text-white transition cursor-pointer"
-            aria-label="Toggle Sound"
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Hero Center Title */}
-      <div className="flex flex-col items-center text-center max-w-xl my-auto pointer-events-auto">
-        <span className="px-3.5 py-1 rounded-full bg-rose-500 text-white text-xs font-extrabold tracking-widest uppercase shadow-lg shadow-rose-500/30 mb-3 -rotate-2">
-          House Rules Violated
-        </span>
-        <h1 className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] leading-none">
-          DON&apos;T TELL{' '}
-          <span className="text-amber-300">MOM</span> GOLF
-        </h1>
-        <p className="mt-3 text-slate-100/90 text-sm sm:text-base font-medium drop-shadow">
-          Sink 3 chaotic holes through the Bedroom, Living Room &amp; Kitchen.
-          Dodge the 65&quot; OLED TV, keep the noise down, and act natural.
-        </p>
-
-        <div className="mt-7 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <button
-            onClick={startGame}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-9 py-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-slate-950 font-display text-2xl font-bold shadow-[0_10px_35px_rgba(16,185,129,0.45)] border-b-4 border-emerald-600 transition cursor-pointer"
-          >
-            <Play className="w-6 h-6 fill-slate-950" />
-            PLAY SOLO
-          </button>
-
-          <button
-            onClick={() => setActiveModal('lobby')}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-violet-500 hover:bg-violet-400 active:scale-95 text-white font-display text-xl font-bold shadow-[0_10px_30px_rgba(139,92,246,0.45)] border-b-4 border-violet-700 transition cursor-pointer"
-          >
-            <Users className="w-5 h-5" />
-            {roomCode ? `ROOM ${roomCode}` : 'MULTIPLAYER'}
-          </button>
-        </div>
-
-        {/* Quick-Jump Hole Pills for instant practice */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 mr-1">
-            Jump to Hole:
-          </span>
-          {HOLES.map((h, idx) => (
-            <button
-              key={h.number}
-              onClick={() => startHole(idx)}
-              className="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-[11px] font-bold text-slate-100 transition cursor-pointer"
-            >
-              H{h.number} {h.number === 1 ? 'Bedroom' : h.number === 2 ? 'Living Room' : 'Hallway & Kitchen'}
-            </button>
-          ))}
-        </div>
-
+    <main className="title-scene">
+      <div className="title-tools">
         <button
+          className="icon-btn profile"
           onClick={() => setActiveModal('auth')}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200/90 hover:text-white underline underline-offset-4 transition cursor-pointer"
+          aria-label="Player profile and sign in"
         >
-          <User className="w-3.5 h-3.5" />
-          Customize Name &amp; Ball Color · Sign In for Cloud Leaderboards
+          <UserRound color={profile.ballColor} fill={profile.ballColor} size={20} />
+          <span>{profile.displayName}</span>
+        </button>
+        <button
+          className="icon-btn"
+          aria-label="Leaderboards"
+          title="Leaderboards"
+          onClick={() => setActiveModal('leaderboard')}
+        >
+          <Trophy color="#ffda32" />
+        </button>
+        <button
+          className="icon-btn"
+          onClick={toggleMute}
+          aria-label="Toggle sound"
+          aria-pressed={!muted}
+        >
+          {muted ? <VolumeX /> : <Volume2 />}
         </button>
       </div>
-
-      {/* Quick 3-Line Visual Control Guide */}
-      <div className="w-full max-w-2xl bg-slate-950/90 border border-white/15 rounded-2xl px-5 py-3.5 text-xs sm:text-sm text-slate-200 space-y-1.5 shadow-2xl pointer-events-auto">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-bold text-sky-300 uppercase tracking-wider text-[11px]">Precision Aim</span>
-          <span>
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Drag Screen</kbd> /{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">A·D</kbd> /{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Scroll</kbd> Aim ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">C</kbd> Face Cup ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Tab</kbd> Peek
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Power &amp; Shoot</span>
-          <span>
-            Drag the <span className="text-emerald-300 font-bold">Power Bar</span> or hold{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Space</kbd> ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">Esc</kbd> Cancel
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-bold text-amber-300 uppercase tracking-wider text-[11px]">Clubs &amp; Survival</span>
-          <span>
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">1–4</kbd> Switch Club ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">F</kbd> Act Natural ·{' '}
-            <kbd className="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[11px]">R</kbd> Reset Ball
-          </span>
-        </div>
+      <div className="title-menu">
+        <Wordmark />
+        <button className="arcade play" onClick={startGame}>
+          <Play fill="currentColor" /> Play solo
+        </button>
+        <button className="arcade multi" onClick={() => setActiveModal('lobby')}>
+          <Users fill="currentColor" />
+          {roomCode ? 'Room ' + roomCode : 'Multiplayer'}
+        </button>
+        <nav>
+          <button onClick={() => setSheet('holes')}>
+            <Flag /> Hole select
+          </button>
+          <button onClick={() => setSheet('rules')}>
+            <CircleHelp /> How to play
+          </button>
+        </nav>
       </div>
-    </div>
+      {sheet && (
+        <Sheet
+          title={sheet === 'holes' ? 'Hole select' : 'How to play'}
+          close={() => setSheet(null)}
+        >
+          {sheet === 'rules' ? (
+            <Rules />
+          ) : (
+            <div className="hole-list">
+              {HOLES.map((h) => (
+                <button
+                  key={h.index}
+                  className="menu-row"
+                  onClick={() => {
+                    setSheet(null);
+                    startHole(h.index);
+                  }}
+                >
+                  <b>{String(h.number).padStart(2, '0')}</b>
+                  <span>
+                    {h.name}
+                    <small>{h.cupName}</small>
+                  </span>
+                  <small>Par {h.par}</small>
+                  <ChevronRight />
+                </button>
+              ))}
+              <p className="course-note">Start at hole 1 to rank. Later starts are practice.</p>
+            </div>
+          )}
+        </Sheet>
+      )}
+    </main>
   );
-};
+}

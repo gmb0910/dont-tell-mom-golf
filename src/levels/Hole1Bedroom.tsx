@@ -1,5 +1,6 @@
+import { RampArrows } from './TrickGate';
 import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useBeforePhysicsStep } from '@react-three/rapier';
 import { CuboidCollider, CylinderCollider, RapierRigidBody, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { DestructibleProp } from '../game/DestructibleProp';
@@ -46,27 +47,26 @@ export const Hole1Bedroom: React.FC = () => {
       carpet: getCarpetTexture(),
       hardwood: getHardwoodTexture(2, 5),
       woodRough: getWoodGrainRoughnessTexture(),
-      wallAccent: getWainscotWallTexture('#dce6df', '#eef3ef', '#f8fafc'),
-      wallSide: getWainscotWallTexture('#ece7dc', '#f5f0e6', '#f8fafc'),
+      wallAccent: getWainscotWallTexture('#1b6474', '#57aa9e', '#e8ad64'),
+      wallSide: getWainscotWallTexture('#e1a35f', '#ffe49c', '#f3c682'),
       tvScreen: getTvScreenTexture(),
       gamingScreen: getGamingScreenTexture(),
       windowView: getWindowViewTexture(),
       poster: getPosterTexture(),
       wicker: getWickerTexture(),
-      duvetBlue: getDuvetTexture('#0284c7', '#38bdf8'),
+      duvetBlue: getDuvetTexture('#037577', '#5cd4b0'),
       duvetYellow: getDuvetTexture('#d97706', '#fbbf24'),
       fabricRed: getFabricWeaveTexture('#be123c'),
       fabricSlate: getFabricWeaveTexture('#334155'),
       trampolineMat: getTrampolineMatTexture(),
       cardboard: getCardboardTexture(),
-      textbookTop: getBoardGameTexture('GEOMETRY', '#1d4ed8', '#38bdf8', 'TEXTBOOK'),
+      textbookTop: getBoardGameTexture('', '#1d4ed8', '#5cd4b0', ''),
     }),
     []
   );
 
-  useFrame((_, rawDelta) => {
-    const timeScale = useGameStore.getState().timeScale;
-    const dt = Math.min(rawDelta, 0.05) * timeScale;
+  useBeforePhysicsStep(world => {
+    const dt = world.timestep;
 
     fanAngleRef.current += dt * 4.0;
     if (fanRbRef.current) {
@@ -135,22 +135,6 @@ export const Hole1Bedroom: React.FC = () => {
 
       {/* Window Floor Sun Pool (4-pane window texture projected onto bedroom floor) */}
       <FloorSunPool position={[-2.1, 0.016, -1.2]} size={[2.2, 1.8]} color="#fff7db" opacity={0.28} />
-
-      {/* TEE MAT at [0.15, 0.01, 3.45] */}
-      <group position={[0.15, 0.01, 3.45]}>
-        <mesh receiveShadow castShadow>
-          <boxGeometry args={[1.04, 0.02, 0.66]} />
-          <meshStandardMaterial color="#15803d" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.012, 0]}>
-          <boxGeometry args={[0.92, 0.004, 0.54]} />
-          <meshStandardMaterial color="#16a34a" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.02, 0]}>
-          <cylinderGeometry args={[0.018, 0.022, 0.028, 10]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.5} />
-        </mesh>
-      </group>
 
       {/* BASEBOARD TRIM & WAINSCOTED WALLS (8.8m x 10.8m interior envelope) */}
       <DrywallWall position={[0, 1.3, -5.4]} size={[8.8, 2.6, 0.2]} map={textures.wallAccent} />
@@ -259,12 +243,13 @@ export const Hole1Bedroom: React.FC = () => {
             <meshStandardMaterial color="#f8fafc" roughness={0.8} />
           </mesh>
         </RigidBody>
+        <group position={[0, 0.11, 0.06]} rotation={[0.22,0,0]}><RampArrows height={.032}/></group>
         <RigidBody
           type="fixed"
           position={[0, 0.11, 0.06]}
           rotation={[0.22, 0, 0]}
           colliders="cuboid"
-          userData={{ surface: 'wood' }}
+          userData={{ surface: 'wood', kind: 'kicker' }}
         >
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.14, 0.055, 1.02]} />
@@ -609,7 +594,7 @@ export const Hole1Bedroom: React.FC = () => {
         </mesh>
         <mesh position={[-0.32, 0.242, 0.08]}>
           <boxGeometry args={[0.08, 0.008, 0.012]} />
-          <meshBasicMaterial color="#38bdf8" />
+          <meshBasicMaterial color="#5cd4b0" />
         </mesh>
       </RigidBody>
 
@@ -623,7 +608,7 @@ export const Hole1Bedroom: React.FC = () => {
           </mesh>
           <mesh position={[-0.645, 0.87, 0]}>
             <boxGeometry args={[0.015, 0.035, 2.02]} />
-            <meshStandardMaterial color="#0ea5e9" emissive="#38bdf8" emissiveIntensity={0.85} />
+            <meshStandardMaterial color="#0ea5e9" emissive="#5cd4b0" emissiveIntensity={0.85} />
           </mesh>
           {/* Steel Z-Frame Legs */}
           {[
@@ -836,7 +821,7 @@ export const Hole1Bedroom: React.FC = () => {
         </mesh>
         <mesh position={[-0.24, 0.45, -0.24]} rotation={[-0.3, 0.4, -0.4]} castShadow>
           <boxGeometry args={[0.2, 0.12, 0.18]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.9} />
+          <meshStandardMaterial color="#5cd4b0" roughness={0.9} />
         </mesh>
 
         <RigidBody type="fixed" position={[0, 0.28, 0]} colliders={false} userData={{ kind: 'cup' }}>
@@ -859,13 +844,13 @@ export const Hole1Bedroom: React.FC = () => {
         isHighValue={true}
         impactSpeedThreshold={2.2}
         soundType="tv"
-        shardColors={['#0f172a', '#38bdf8', '#22c55e', '#facc15', '#e2e8f0']}
+        shardColors={['#0f172a', '#5cd4b0', '#22c55e', '#facc15', '#e2e8f0']}
         shardCount={14}
       >
         {/* Subtle Ambient LED Backglow */}
         <mesh position={[0, 0, -0.048]}>
           <planeGeometry args={[2.52, 1.46]} />
-          <meshBasicMaterial color="#38bdf8" transparent opacity={0.22} />
+          <meshBasicMaterial color="#5cd4b0" transparent opacity={0.22} />
         </mesh>
         <mesh castShadow>
           <boxGeometry args={[2.38, 1.34, 0.08]} />

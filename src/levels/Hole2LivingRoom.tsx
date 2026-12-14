@@ -1,5 +1,6 @@
+import { RampArrows } from './TrickGate';
 import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useBeforePhysicsStep } from '@react-three/rapier';
 import { CuboidCollider, CylinderCollider, RapierRigidBody, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { DestructibleProp } from '../game/DestructibleProp';
@@ -44,7 +45,7 @@ export const Hole2LivingRoom: React.FC = () => {
       woodRough: getWoodGrainRoughnessTexture(),
       persianRug: getPersianRugTexture(),
       marble: getMarbleTexture(),
-      wall: getWainscotWallTexture('#dde7e2', '#edf3ef', '#f8fafc'),
+      wall: getWainscotWallTexture('#d4864b', '#ffdb86', '#32716a'),
       brick: getBrickTexture(),
       art: getPosterTexture(),
       cardboard: getCardboardTexture(),
@@ -70,9 +71,8 @@ export const Hole2LivingRoom: React.FC = () => {
     return new THREE.LatheGeometry(pts, 18);
   }, []);
 
-  useFrame((_, rawDelta) => {
-    const timeScale = useGameStore.getState().timeScale;
-    const dt = Math.min(rawDelta, 0.05) * timeScale;
+  useBeforePhysicsStep(world => {
+    const dt = world.timestep;
     patrolTimeRef.current += dt;
     const t = patrolTimeRef.current;
 
@@ -135,22 +135,6 @@ export const Hole2LivingRoom: React.FC = () => {
 
       {/* Window Floor Sun Pool on Living Room Hardwood */}
       <FloorSunPool position={[-2.95, 0.016, 1.35]} size={[2.3, 1.9]} color="#fff7db" opacity={0.28} />
-
-      {/* TEE MAT at [-3.15, 0.01, 4.15] */}
-      <group position={[-3.15, 0.01, 4.15]}>
-        <mesh receiveShadow castShadow>
-          <boxGeometry args={[1.04, 0.02, 0.66]} />
-          <meshStandardMaterial color="#15803d" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.012, 0]}>
-          <boxGeometry args={[0.92, 0.004, 0.54]} />
-          <meshStandardMaterial color="#16a34a" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.02, 0]}>
-          <cylinderGeometry args={[0.018, 0.022, 0.028, 10]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.5} />
-        </mesh>
-      </group>
 
       {/* WAINSCOTED WALLS & CEILING (10.4m x 12.0m interior, 3.2m height) */}
       <DrywallWall position={[0, 1.6, -6.0]} size={[10.4, 3.2, 0.2]} map={textures.wall} />
@@ -249,12 +233,13 @@ export const Hole2LivingRoom: React.FC = () => {
           </mesh>
         </RigidBody>
         {/* Sloped Tufted Leather Launch Deck (front edge touches y=0 cleanly) */}
+        <group position={[0, 0.11, 0.05]} rotation={[0.24,0,0]}><RampArrows height={.036}/></group>
         <RigidBody
           type="fixed"
           position={[0, 0.11, 0.05]}
           rotation={[0.24, 0, 0]}
           colliders="cuboid"
-          userData={{ surface: 'wood' }}
+          userData={{ surface: 'wood', kind: 'kicker' }}
         >
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.02, 0.06, 0.96]} />

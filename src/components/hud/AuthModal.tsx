@@ -95,7 +95,7 @@ export const AuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div role="dialog" aria-modal="true" className="utility fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="w-full max-w-lg bg-slate-900 border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-950/70 border-b border-white/10 flex items-center justify-between">
@@ -114,7 +114,7 @@ export const AuthModal: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => setActiveModal('none')}
+            aria-label="Close" onClick={() => setActiveModal('none')}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -129,7 +129,7 @@ export const AuthModal: React.FC = () => {
               <div className="font-display text-xl font-bold text-white mt-0.5">{profile.roundsPlayed}</div>
             </div>
             <div className="rounded-2xl bg-slate-950/60 border border-white/10 p-3 text-center">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best 3-Hole</div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best 9-Hole</div>
               <div className="font-display text-xl font-bold text-emerald-300 mt-0.5">
                 {profile.bestScore !== null ? profile.bestScore : '—'}
               </div>
@@ -163,7 +163,7 @@ export const AuthModal: React.FC = () => {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Your golfer tag..."
-                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400"
+                className="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400"
               />
               <button
                 type="submit"
@@ -197,7 +197,7 @@ export const AuthModal: React.FC = () => {
             <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-400/30 rounded-2xl p-4">
               <div className="flex items-center gap-2.5 text-emerald-200 text-sm font-semibold">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                Cloud sync active — scores &amp; receipts saved to Supabase!
+                Your scores and receipts sync across devices.
               </div>
               <button
                 onClick={signOut}
@@ -292,22 +292,10 @@ export const AuthModal: React.FC = () => {
             <div className="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-4 text-xs text-amber-100/90 space-y-1.5">
               <div className="font-bold text-amber-300 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                Guest Mode Active · Ready for Supabase Cloud Upgrade
+                Guest mode
               </div>
               <p className="text-slate-300 leading-relaxed">
-                Your name, ball color, local leaderboard, and saved receipts work right now. To enable
-                cross-device Email/Google Sign-In, global Postgres leaderboards, and cross-device
-                multiplayer on Vercel, add{' '}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-amber-200">VITE_SUPABASE_URL</code>{' '}
-                and{' '}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-amber-200">
-                  VITE_SUPABASE_PUBLISHABLE_KEY
-                </code>{' '}
-                in Vercel Environment Variables and run{' '}
-                <code className="px-1 py-0.5 rounded bg-black/40 text-sky-200">
-                  supabase/migrations/20261208000000_init_dont_tell_mom_golf.sql
-                </code>
-                .
+                Your name, ball color, scores and receipts are saved in this browser.
               </p>
             </div>
           )}

@@ -272,7 +272,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     });
     set({ activeModal: 'none', lastSavedStatus: 'idle' });
     useGameStore.getState().startGame();
-    state.pushFeed(`${state.profile.displayName} started the 3-hole group round!`, 'good');
+    state.pushFeed(`${state.profile.displayName} started the ${HOLES.length}-hole group round!`, 'good');
     state.broadcastBallState({ holeIndex: 0, strokes: 0, finishedHole: false, finishedRound: false });
   },
 
@@ -366,6 +366,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return;
     }
     const gs = useGameStore.getState();
+    // Practice starts on later holes must not outrank complete rounds.
+    if (gs.holeRecords.length !== HOLES.length) return;
     const totalStrokes = gs.holeRecords.reduce((acc, r) => acc + r.strokes, 0);
     const totalPar = HOLES.reduce((acc, h) => acc + h.par, 0);
     const totalDamages = gs.damages.reduce((acc, d) => acc + d.cost, 0);

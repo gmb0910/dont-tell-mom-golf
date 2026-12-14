@@ -189,8 +189,8 @@ export const DrywallWall: React.FC<{
       colliders={false}
       userData={{ surface: 'drywall', kind: 'wall' }}
     >
-      <CuboidCollider args={[w / 2, h / 2, d / 2]} restitution={0.55} friction={0.35} />
-      <mesh receiveShadow castShadow>
+      <CuboidCollider args={[w / 2, h / 2, d / 2]} restitution={1.05} friction={0.09} />
+      <mesh receiveShadow>
         <boxGeometry args={size} />
         <meshStandardMaterial color={map ? '#ffffff' : color} map={map} roughness={0.86} />
       </mesh>

@@ -19,7 +19,7 @@ export function computeShotVelocity(
   clubId: ClubId,
   charge: number,
   aimYaw: number,
-  deterministicForPreview = false
+  _deterministicForPreview = false
 ): ComputedShot {
   const club = CLUBS[clubId];
   const clamped = Math.max(0, Math.min(1, charge));
@@ -27,9 +27,12 @@ export function computeShotVelocity(
   let quality: ShotQuality = 'sweet';
   let speed: number;
   let loftDeg: number;
-  let yawUsed = aimYaw;
+  const yawUsed = aimYaw;
 
-  if (clamped < SWING_ZONES.chunkEnd) {
+  if (clubId === 'putter' && clamped <= SWING_ZONES.sweetEnd) {
+    speed = club.maxSpeed * clamped / SWING_ZONES.sweetEnd;
+    loftDeg = 0;
+  } else if (clamped < SWING_ZONES.chunkEnd) {
     quality = 'chunk';
     const frac = Math.max(0.15, clamped / SWING_ZONES.chunkEnd);
     speed = club.maxSpeed * (0.08 + 0.10 * frac);
@@ -42,14 +45,11 @@ export function computeShotVelocity(
     loftDeg = club.loftDeg;
   } else {
     quality = 'skull';
-    // Late release in Red SKULL ZONE: 140% power, low-loft line-drive rocket + horizontal spray!
+    // Late release in Red SKULL ZONE: 140% power, low-loft line-drive rocket!
     // 10.5 deg keeps the 20+ m/s laser at wall-mounted TV/window height across the room (~0.8-1.2m)
     speed = club.maxSpeed * 1.4;
     loftDeg = clubId === 'putter' ? 4 : 10.5;
-    if (!deterministicForPreview) {
-      const spray = (Math.random() - 0.5) * 0.16; // +/- ~4.5 deg chaotic spray
-      yawUsed += spray;
-    }
+
   }
 
   const loftRad = (loftDeg * Math.PI) / 180;

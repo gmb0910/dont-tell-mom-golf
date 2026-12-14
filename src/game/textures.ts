@@ -9,7 +9,7 @@ type TextureCache = Partial<{
   wallpaperKitchen: THREE.CanvasTexture;
   tvScreen: THREE.CanvasTexture;
   poster: THREE.CanvasTexture;
-  windowView: THREE.CanvasTexture;
+  windowView: THREE.Texture;
   wicker: THREE.CanvasTexture;
   duvetBlue: THREE.CanvasTexture;
   duvetYellow: THREE.CanvasTexture;
@@ -62,7 +62,7 @@ function finishTexture(
 export function getCarpetTexture(): THREE.CanvasTexture {
   if (cache.carpet) return cache.carpet;
   const [c, ctx] = makeCanvas(256, 256);
-  ctx.fillStyle = '#e6d6c0';
+  ctx.fillStyle = '#da9f60';
   ctx.fillRect(0, 0, 256, 256);
 
   // Subtle berber grid weave undercoat
@@ -86,10 +86,10 @@ export function getCarpetTexture(): THREE.CanvasTexture {
     const shade = rand();
     ctx.fillStyle =
       shade < 0.32
-        ? 'rgba(196, 166, 130, 0.52)'
+        ? 'rgba(164, 78, 33, 0.24)'
         : shade < 0.68
-        ? 'rgba(247, 238, 224, 0.55)'
-        : 'rgba(170, 140, 106, 0.42)';
+        ? 'rgba(255, 225, 160, 0.38)'
+        : 'rgba(160, 91, 56, 0.21)';
     ctx.fillRect(x, y, 2.2, 4.2);
   }
   cache.carpet = finishTexture(c, 6, 7);
@@ -245,49 +245,12 @@ export function getTvScreenTexture(): THREE.CanvasTexture {
   return cache.tvScreen;
 }
 
-export function getWindowViewTexture(): THREE.CanvasTexture {
-  if (cache.windowView) return cache.windowView;
-  const [c, ctx] = makeCanvas(256, 256);
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#38bdf8');
-  grad.addColorStop(0.65, '#bae6fd');
-  grad.addColorStop(1, '#dcfce7');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Sun
-  ctx.fillStyle = '#fef08a';
-  ctx.beginPath();
-  ctx.arc(204, 48, 24, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clouds
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.beginPath();
-  ctx.arc(64, 74, 20, 0, Math.PI * 2);
-  ctx.arc(88, 70, 24, 0, Math.PI * 2);
-  ctx.arc(110, 76, 18, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Backyard stylized trees silhouette
-  ctx.fillStyle = '#22c55e';
-  ctx.beginPath();
-  ctx.arc(44, 218, 52, 0, Math.PI * 2);
-  ctx.arc(122, 230, 56, 0, Math.PI * 2);
-  ctx.arc(212, 214, 58, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Diagonal glass reflection glint
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.beginPath();
-  ctx.moveTo(0, 40);
-  ctx.lineTo(100, 0);
-  ctx.lineTo(140, 0);
-  ctx.lineTo(0, 80);
-  ctx.closePath();
-  ctx.fill();
-
-  cache.windowView = finishTexture(c, 1, 1);
+export function getWindowViewTexture(): THREE.Texture {
+  if (!cache.windowView) {
+    const map = new THREE.TextureLoader().load('/neighborhood.webp');
+    map.colorSpace = THREE.SRGBColorSpace;
+    cache.windowView = map;
+  }
   return cache.windowView;
 }
 

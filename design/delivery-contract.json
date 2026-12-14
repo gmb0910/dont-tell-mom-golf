@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "status": "DRAFT",
+  "projectType": "web-game",
+  "creativeBrief": "../DESIGN.md",
+  "assetInventory": "../DESIGN.md",
+  "screens": [
+    {
+      "state": "Title",
+      "contract": "../src/components/hud/TitleOverlay.tsx",
+      "viewport": {
+        "width": 1280,
+        "height": 760
+      }
+    },
+    {
+      "state": "Title",
+      "contract": "../src/components/hud/TitleOverlay.tsx",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "state": "Charging",
+      "contract": "../src/components/hud/SwingAndClubBar.tsx",
+      "viewport": {
+        "width": 960,
+        "height": 640
+      }
+    },
+    {
+      "state": "Hole select",
+      "contract": "../src/components/hud/TitleOverlay.tsx",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "state": "Playing",
+      "contract": "../src/game/GameScene.tsx",
+      "viewport": {
+        "width": 960,
+        "height": 640
+      }
+    }
+  ],
+  "assets": [
+    {
+      "path": "../public/house.webp",
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "../public/neighborhood.webp",
+      "status": "AVAILABLE"
+    }
+  ]
+}

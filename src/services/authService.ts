@@ -1,3 +1,4 @@
+import { COURSE_PAR } from '../game/constants';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
 export interface PlayerProfile {
@@ -40,7 +41,7 @@ export function loadGuestProfile(): PlayerProfile {
   try {
     const raw = localStorage.getItem(GUEST_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
+      const parsed = JSON.parse(raw) as Partial<PlayerProfile> & { bestScorePar?: number };
       if (parsed.id && parsed.displayName) {
         return {
           id: parsed.id,
@@ -48,7 +49,7 @@ export function loadGuestProfile(): PlayerProfile {
           ballColor: parsed.ballColor || '#ffffff',
           isGuest: true,
           roundsPlayed: parsed.roundsPlayed ?? 0,
-          bestScore: parsed.bestScore ?? null,
+          bestScore: parsed.bestScorePar === COURSE_PAR ? (parsed.bestScore ?? null) : null,
           highestRepairBill: parsed.highestRepairBill ?? 0,
         };
       }
@@ -63,7 +64,10 @@ export function loadGuestProfile(): PlayerProfile {
 
 export function saveGuestProfile(profile: PlayerProfile): void {
   try {
-    localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ ...profile, isGuest: true }));
+    localStorage.setItem(
+      GUEST_STORAGE_KEY,
+      JSON.stringify({ ...profile, isGuest: true, bestScorePar: COURSE_PAR }),
+    );
   } catch {
     // ignore storage errors
   }
@@ -80,11 +84,21 @@ export async function fetchActiveProfile(): Promise<PlayerProfile> {
     return loadGuestProfile();
   }
 
-  const { data: row } = await supabase
-    .from('profiles')
-    .select('id, display_name, ball_color, rounds_played, best_score, highest_repair_bill')
-    .eq('id', user.id)
-    .maybeSingle();
+  const [{ data: row }, { data: best }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, display_name, ball_color, rounds_played, highest_repair_bill')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('round_results')
+      .select('total_strokes')
+      .eq('user_id', user.id)
+      .eq('total_par', COURSE_PAR)
+      .order('total_strokes', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (row) {
     return {
@@ -94,7 +108,7 @@ export async function fetchActiveProfile(): Promise<PlayerProfile> {
       email: user.email,
       isGuest: false,
       roundsPlayed: row.rounds_played ?? 0,
-      bestScore: row.best_score ?? null,
+      bestScore: best?.total_strokes ?? null,
       highestRepairBill: Number(row.highest_repair_bill ?? 0),
     };
   }
@@ -120,7 +134,10 @@ export async function fetchActiveProfile(): Promise<PlayerProfile> {
   };
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<{ error?: string }> {
+export async function signInWithPassword(
+  email: string,
+  password: string,
+): Promise<{ error?: string }> {
   if (!supabase) return { error: 'Supabase is not configured. Playing in local guest mode.' };
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   return error ? { error: error.message } : {};
@@ -129,7 +146,7 @@ export async function signInWithPassword(email: string, password: string): Promi
 export async function signUpWithPassword(
   email: string,
   password: string,
-  displayName: string
+  displayName: string,
 ): Promise<{ error?: string; needsConfirmation?: boolean }> {
   if (!supabase) return { error: 'Supabase is not configured. Playing in local guest mode.' };
   const cleanName = displayName.trim().slice(0, 28) || 'House Golfer';
@@ -176,7 +193,7 @@ export async function signOutAccount(): Promise<void> {
 export async function updateProfileSettings(
   profile: PlayerProfile,
   displayName: string,
-  ballColor: string
+  ballColor: string,
 ): Promise<{ profile: PlayerProfile; error?: string }> {
   const cleanName = displayName.trim().slice(0, 28) || profile.displayName;
   const cleanColor = /^#[0-9a-fA-F]{6}$/.test(ballColor) ? ballColor : '#ffffff';
