@@ -147,6 +147,10 @@ export const DestructibleProp: React.FC<DestructiblePropProps> = ({
     triggeredRef.current = true;
     setShattered(true);
     playBreakSound();
+    const game = useGameStore.getState();
+    if (onSmash && speed >= 7 && !game.tricks.includes('Smash')) {
+      game.startKillCam(id, name);
+    }
     recordDamage(name, cost, noise, id);
     onSmash?.(speed);
   };

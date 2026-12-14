@@ -118,8 +118,8 @@ export function predictHighValueImpact(
   const speed = Math.hypot(velocity[0], velocity[1], velocity[2]);
   if (speed < 5.5) return null;
 
-  const eligible = targets.filter((t) => t.isHighValue && !t.broken);
-  if (eligible.length === 0) return null;
+  const eligible = targets.filter((t) => !t.broken);
+  if (!eligible.some((t) => t.isHighValue)) return null;
 
   const dt = 0.018;
   const maxSteps = 75; // ~1.35s lookahead
@@ -156,6 +156,9 @@ export function predictHighValueImpact(
         dy <= t.halfExtents[1] + pad &&
         dz <= t.halfExtents[2] + pad
       ) {
+        // A nearer stack can intercept a shot aimed at a window or TV.
+        // Let its real impact choose the camera instead of tracking through it.
+        if (!t.isHighValue) return null;
         return {
           target: t,
           timeToImpact: step * dt,

@@ -62,6 +62,21 @@ describe('Hold-and-Snap Ballistics & Predictive Kill-Cam', () => {
     expect(pred!.impactPoint[1]).toBeLessThan(1.65);
   });
 
+  it('stops the camera prediction at an intact stack in front of the window', () => {
+    const obstacle: HighValueTarget = {
+      id:'stack', name:'Piggy bank', cost:35, center:[0,.6,-1.2],
+      halfExtents:[.22,.24,.22], isHighValue:false, broken:false,
+    };
+    const window: HighValueTarget = {
+      ...obstacle, id:'window', name:'Window', center:[0,1,-4],
+      halfExtents:[.7,.8,.15], isHighValue:true,
+    };
+    const predict = () => predictHighValueImpact([0,.065,0],[0,4,-11],[window,obstacle],3);
+    expect(predict()).toBeNull();
+    obstacle.broken=true;
+    expect(predict()?.target.id).toBe('window');
+  });
+
   it('does not trigger Kill-Cam on broken targets or slow putts', () => {
     const tvTarget: HighValueTarget = {
       id: 'h1-oled-tv',
